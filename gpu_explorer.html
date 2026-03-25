@@ -1,0 +1,2595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPGPU Architecture Explorer</title>
+<style>
+:root {
+  --bg: #0a0e17;
+  --bg2: #111827;
+  --bg3: #1a2235;
+  --card: #1e2d45;
+  --border: #2a3f5f;
+  --accent: #00d4ff;
+  --accent2: #76ff03;
+  --accent3: #ff6b35;
+  --accent4: #c084fc;
+  --text: #e2e8f0;
+  --text2: #94a3b8;
+  --text3: #64748b;
+  --warn: #fbbf24;
+  --red: #f87171;
+  --green: #4ade80;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
+
+/* HEADER */
+.header { background: linear-gradient(135deg, #0d1b2e 0%, #0a1628 100%); border-bottom: 1px solid var(--border); padding: 16px 24px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon { width: 36px; height: 36px; background: linear-gradient(135deg, #00d4ff, #76ff03); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+.logo h1 { font-size: 1.2rem; font-weight: 700; background: linear-gradient(90deg, var(--accent), var(--accent2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+.logo p { font-size: 0.7rem; color: var(--text3); margin-top: 1px; }
+.selectors { display: flex; gap: 12px; flex-wrap: wrap; margin-left: auto; }
+.sel-group { display: flex; flex-direction: column; gap: 4px; }
+.sel-group label { font-size: 0.65rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.1em; }
+select { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 6px 10px; border-radius: 6px; font-size: 0.85rem; cursor: pointer; min-width: 160px; }
+select:focus { outline: none; border-color: var(--accent); }
+
+/* NAV TABS */
+.nav-tabs { background: var(--bg2); border-bottom: 1px solid var(--border); display: flex; gap: 0; overflow-x: auto; padding: 0 24px; }
+.nav-tab { padding: 12px 20px; font-size: 0.85rem; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.2s; display: flex; align-items: center; gap: 6px; }
+.nav-tab:hover { color: var(--text); }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.nav-tab .tab-icon { font-size: 14px; }
+
+/* MAIN */
+.main { padding: 24px; max-width: 1400px; margin: 0 auto; }
+.tab-content { display: none; }
+.tab-content.active { display: block; }
+
+/* CARDS */
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+.card-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.card-title::before { content: ''; width: 3px; height: 14px; border-radius: 2px; background: var(--accent); display: block; }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+@media (max-width: 900px) { .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; } }
+
+/* STAT PILLS */
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.stat { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 12px; }
+.stat-val { font-size: 1.3rem; font-weight: 700; color: var(--accent); line-height: 1; }
+.stat-label { font-size: 0.7rem; color: var(--text3); margin-top: 4px; }
+
+/* BADGE */
+.badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 0.7rem; font-weight: 600; }
+.badge-cyan { background: rgba(0,212,255,0.15); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+.badge-green { background: rgba(118,255,3,0.12); color: var(--accent2); border: 1px solid rgba(118,255,3,0.25); }
+.badge-orange { background: rgba(255,107,53,0.15); color: var(--accent3); border: 1px solid rgba(255,107,53,0.3); }
+.badge-purple { background: rgba(192,132,252,0.15); color: var(--accent4); border: 1px solid rgba(192,132,252,0.3); }
+
+/* NOTE BOX */
+.note { background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 12px 14px; font-size: 0.82rem; color: var(--text2); line-height: 1.6; margin-top: 12px; }
+.note strong { color: var(--accent); }
+.note-warn { background: rgba(251,191,36,0.06); border-color: rgba(251,191,36,0.2); border-left-color: var(--warn); }
+.note-warn strong { color: var(--warn); }
+.note-green { background: rgba(74,222,128,0.06); border-color: rgba(74,222,128,0.2); border-left-color: var(--green); }
+.note-green strong { color: var(--green); }
+
+/* CODE */
+pre { background: #0d1117; border: 1px solid var(--border); border-radius: 8px; padding: 16px; font-size: 0.78rem; overflow-x: auto; line-height: 1.7; color: #c9d1d9; }
+.kw { color: #ff7b72; }
+.fn { color: #d2a8ff; }
+.ty { color: #79c0ff; }
+.cm { color: #8b949e; font-style: italic; }
+.num { color: #79c0ff; }
+.str { color: #a5d6ff; }
+.pp { color: #ffa657; }
+
+/* ===== OVERVIEW TAB ===== */
+.gpu-hero { background: linear-gradient(135deg, var(--bg3) 0%, #0f1f3d 100%); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 20px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.gpu-chip { width: 80px; height: 80px; background: linear-gradient(135deg, #1a3a5c, #0d2137); border: 2px solid var(--accent); border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; overflow: hidden; flex-shrink: 0; }
+.gpu-chip::after { content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%; background: conic-gradient(transparent 0deg, rgba(0,212,255,0.1) 60deg, transparent 120deg); animation: spin 4s linear infinite; }
+@keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+.gpu-chip-label { font-size: 0.6rem; color: var(--accent); text-transform: uppercase; z-index: 1; }
+.gpu-chip-cores { font-size: 1.1rem; font-weight: 700; color: var(--text); z-index: 1; }
+.gpu-info { flex: 1; min-width: 200px; }
+.gpu-name { font-size: 1.5rem; font-weight: 700; color: var(--text); }
+.gpu-arch { font-size: 0.85rem; color: var(--accent); margin-bottom: 8px; }
+.gpu-desc { font-size: 0.82rem; color: var(--text2); line-height: 1.6; }
+
+/* Architecture diagram */
+.arch-diagram { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px; }
+.arch-level { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 600px; }
+.arch-label { width: 120px; font-size: 0.75rem; color: var(--text2); text-align: right; flex-shrink: 0; }
+.arch-bar-wrap { flex: 1; position: relative; }
+.arch-bar { height: 36px; border-radius: 6px; display: flex; align-items: center; padding: 0 12px; font-size: 0.75rem; font-weight: 600; transition: all 0.3s; cursor: pointer; position: relative; overflow: hidden; }
+.arch-bar::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,255,255,0.05), transparent); }
+.arch-bar:hover { transform: translateX(4px); filter: brightness(1.2); }
+.arch-bar-val { margin-left: auto; font-size: 0.7rem; opacity: 0.8; }
+.arch-arrow { color: var(--text3); font-size: 12px; margin: -4px 0; text-align: center; }
+
+/* ===== THREAD HIERARCHY TAB ===== */
+.hierarchy-container { display: flex; flex-direction: column; gap: 16px; }
+.hier-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.ctrl-group { display: flex; flex-direction: column; gap: 4px; }
+.ctrl-group label { font-size: 0.7rem; color: var(--text3); }
+.ctrl-group input[type=range] { width: 140px; accent-color: var(--accent); }
+.ctrl-val { font-size: 0.8rem; color: var(--accent); font-weight: 600; min-width: 40px; display: inline-block; }
+.run-btn { background: linear-gradient(135deg, var(--accent), #0099cc); border: none; color: #000; padding: 8px 20px; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.run-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 20px rgba(0,212,255,0.3); }
+
+.thread-viz { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 20px; overflow-x: auto; }
+.giga-engine { text-align: center; margin-bottom: 16px; }
+.giga-box { display: inline-block; background: linear-gradient(135deg, #1a0a30, #2d1060); border: 2px solid var(--accent4); border-radius: 10px; padding: 8px 24px; font-size: 0.85rem; font-weight: 700; color: var(--accent4); }
+.giga-arrow { color: var(--text3); margin: 8px 0; font-size: 18px; text-align: center; }
+
+.grid-viz { background: rgba(0,212,255,0.03); border: 2px dashed rgba(0,212,255,0.3); border-radius: 10px; padding: 16px; }
+.grid-header { font-size: 0.75rem; font-weight: 700; color: var(--accent); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.blocks-container { display: flex; flex-wrap: wrap; gap: 8px; max-height: 400px; overflow-y: auto; }
+
+.block-viz { background: rgba(118,255,3,0.06); border: 1.5px solid rgba(118,255,3,0.3); border-radius: 8px; padding: 8px; min-width: 130px; cursor: pointer; transition: all 0.2s; }
+.block-viz:hover, .block-viz.selected { background: rgba(118,255,3,0.12); border-color: var(--accent2); box-shadow: 0 0 12px rgba(118,255,3,0.2); }
+.block-header { font-size: 0.65rem; font-weight: 700; color: var(--accent2); margin-bottom: 6px; }
+.warps-container { display: flex; flex-direction: column; gap: 3px; }
+.warp-row { display: flex; gap: 2px; align-items: center; }
+.warp-label { font-size: 0.55rem; color: var(--text3); width: 40px; flex-shrink: 0; }
+.thread-dots { display: flex; flex-wrap: wrap; gap: 1px; }
+.thread-dot { width: 7px; height: 7px; border-radius: 1px; background: rgba(255,107,53,0.4); transition: all 0.3s; }
+.thread-dot.active { background: var(--accent3); box-shadow: 0 0 3px rgba(255,107,53,0.5); }
+
+/* SM allocation viz */
+.sm-alloc-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.sm-box { width: 52px; height: 52px; background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.6rem; color: var(--text3); cursor: pointer; transition: all 0.2s; position: relative; }
+.sm-box.busy { border-color: var(--accent); background: rgba(0,212,255,0.08); color: var(--accent); }
+.sm-box.busy::after { content: ''; position: absolute; top: 3px; right: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+.sm-box:hover { transform: scale(1.1); z-index: 1; }
+.sm-count-label { font-size: 0.7rem; color: var(--text2); margin-top: 4px; }
+
+/* ===== SM DETAIL TAB ===== */
+.sm-internal { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.sm-unit { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.sm-unit h4 { font-size: 0.8rem; font-weight: 700; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.pipeline-stages { display: flex; gap: 4px; flex-wrap: wrap; }
+.pipeline-stage { padding: 4px 8px; border-radius: 4px; font-size: 0.65rem; font-weight: 600; border: 1px solid; }
+.pipe-fetch { color: #60a5fa; border-color: rgba(96,165,250,0.3); background: rgba(96,165,250,0.1); }
+.pipe-decode { color: #a78bfa; border-color: rgba(167,139,250,0.3); background: rgba(167,139,250,0.1); }
+.pipe-issue { color: var(--warn); border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.1); }
+.pipe-exec { color: var(--green); border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.1); }
+.pipe-wb { color: var(--accent3); border-color: rgba(255,107,53,0.3); background: rgba(255,107,53,0.1); }
+
+.warp-scheduler { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; }
+.warp-sched-row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: var(--bg2); border-radius: 4px; font-size: 0.72rem; }
+.warp-state { width: 60px; padding: 2px 6px; border-radius: 3px; text-align: center; font-size: 0.65rem; font-weight: 600; }
+.ws-ready { background: rgba(74,222,128,0.2); color: var(--green); }
+.ws-stall { background: rgba(251,191,36,0.2); color: var(--warn); }
+.ws-exec { background: rgba(0,212,255,0.2); color: var(--accent); }
+.ws-idle { background: rgba(100,116,139,0.2); color: var(--text3); }
+
+.register-file { display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px; margin-top: 8px; }
+.reg-cell { height: 14px; border-radius: 2px; background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.2); }
+.reg-cell.used { background: rgba(0,212,255,0.5); }
+
+/* ===== MEMORY TAB ===== */
+.mem-pyramid { display: flex; flex-direction: column; align-items: center; gap: 0; margin: 20px 0; }
+.mem-tier { border-radius: 8px; display: flex; align-items: center; cursor: pointer; transition: all 0.2s; position: relative; padding: 12px 20px; margin-bottom: 4px; }
+.mem-tier:hover { filter: brightness(1.15); transform: scaleX(1.02); }
+.mem-tier.selected-tier { filter: brightness(1.3); box-shadow: 0 0 20px rgba(0,0,0,0.4); }
+.mem-tier-label { font-size: 0.85rem; font-weight: 700; min-width: 140px; }
+.mem-tier-stats { display: flex; gap: 16px; font-size: 0.72rem; opacity: 0.9; }
+.mem-tier-stat { display: flex; flex-direction: column; }
+.mem-tier-stat-val { font-weight: 700; }
+.mem-tier-stat-label { opacity: 0.7; font-size: 0.65rem; }
+
+.mem-detail { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+.mem-access-viz { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.mem-access-anim { height: 120px; position: relative; overflow: hidden; border-radius: 6px; background: var(--bg); margin-top: 10px; }
+.mem-packet { position: absolute; width: 10px; height: 10px; border-radius: 2px; }
+
+/* Coalescing viz */
+.coal-viz { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.coal-row { display: flex; gap: 4px; align-items: center; }
+.coal-label { font-size: 0.7rem; color: var(--text2); width: 100px; flex-shrink: 0; }
+.coal-cells { display: flex; gap: 2px; }
+.coal-cell { width: 18px; height: 18px; border-radius: 3px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.5rem; transition: all 0.3s; }
+.coal-cell.hit { background: rgba(74,222,128,0.3); border-color: var(--green); color: var(--green); }
+.coal-cell.miss { background: rgba(248,113,113,0.3); border-color: var(--red); color: var(--red); }
+.coal-cell.active { background: rgba(0,212,255,0.3); border-color: var(--accent); color: var(--accent); }
+
+/* ===== PERFORMANCE TAB ===== */
+.perf-metrics { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.perf-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 16px; }
+.perf-card-title { font-size: 0.7rem; color: var(--text3); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.perf-bar-wrap { height: 8px; background: var(--bg); border-radius: 4px; overflow: hidden; margin-top: 8px; }
+.perf-bar { height: 100%; border-radius: 4px; transition: width 0.6s ease; }
+.perf-val { font-size: 1.1rem; font-weight: 700; }
+
+/* Roofline model */
+.roofline { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 20px; }
+canvas { border-radius: 6px; }
+
+/* Tooltip */
+.tooltip { position: fixed; background: rgba(10,14,23,0.95); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 14px; font-size: 0.78rem; color: var(--text); max-width: 260px; pointer-events: none; z-index: 9999; line-height: 1.6; display: none; box-shadow: 0 8px 32px rgba(0,0,0,0.5); }
+.tooltip strong { color: var(--accent); display: block; margin-bottom: 4px; }
+
+/* ===== GUIDED TOUR ===== */
+.tour-progress { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+.tour-progress-bar { flex: 1; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.tour-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.4s ease; }
+.tour-steps { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 24px; }
+.tour-step-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.65rem; font-weight: 700; cursor: pointer; transition: all 0.2s; color: var(--text3); }
+.tour-step-dot.done { border-color: var(--accent2); background: rgba(118,255,3,0.15); color: var(--accent2); }
+.tour-step-dot.current { border-color: var(--accent); background: rgba(0,212,255,0.15); color: var(--accent); box-shadow: 0 0 10px rgba(0,212,255,0.3); }
+.tour-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 28px; }
+.tour-lesson-num { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.15em; color: var(--text3); margin-bottom: 6px; }
+.tour-lesson-title { font-size: 1.4rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.tour-lesson-tag { display: inline-block; margin-bottom: 16px; }
+.tour-body { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+@media(max-width:800px){ .tour-body{ grid-template-columns:1fr; } }
+.tour-text { font-size: 0.88rem; color: var(--text2); line-height: 1.8; }
+.tour-text h4 { color: var(--accent); font-size: 0.85rem; margin: 14px 0 6px; }
+.tour-visual { background: var(--bg3); border: 1px solid var(--border); border-radius: 10px; padding: 16px; min-height: 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.tour-insight { background: linear-gradient(135deg, rgba(0,212,255,0.08), rgba(118,255,3,0.06)); border: 1px solid rgba(0,212,255,0.25); border-radius: 8px; padding: 14px 18px; margin-top: 20px; }
+.tour-insight-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); margin-bottom: 4px; font-weight: 700; }
+.tour-insight-text { font-size: 0.85rem; color: var(--text); line-height: 1.6; }
+.tour-nav { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; }
+.tour-btn { background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 10px 24px; border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.tour-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tour-btn.primary { background: linear-gradient(135deg, var(--accent), #0099cc); border: none; color: #000; }
+.tour-btn.primary:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,255,0.3); }
+.tour-btn:disabled { opacity: 0.3; cursor: default; }
+
+/* ===== CPU vs GPU ===== */
+.cpugpu-split { display: grid; grid-template-columns: 1fr 1fr; gap: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.cpugpu-panel { padding: 20px; }
+.cpugpu-cpu { background: #0f1923; border-right: 1px solid var(--border); }
+.cpugpu-gpu { background: #0a1628; }
+.cpugpu-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.cpugpu-icon { width: 32px; height: 32px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+.cpu-icon { background: rgba(251,191,36,0.15); border: 1px solid rgba(251,191,36,0.3); }
+.gpu-icon { background: rgba(0,212,255,0.12); border: 1px solid rgba(0,212,255,0.25); }
+.cpugpu-title { font-size: 0.95rem; font-weight: 700; }
+.cpu-title { color: var(--warn); }
+.gpu-title { color: var(--accent); }
+.cpu-cores-viz { display: flex; gap: 6px; flex-wrap: wrap; margin: 12px 0; }
+.cpu-core { width: 44px; height: 44px; background: rgba(251,191,36,0.1); border: 1.5px solid rgba(251,191,36,0.3); border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 0.6rem; color: var(--warn); font-weight: 600; transition: all 0.3s; }
+.cpu-core.exec { background: rgba(251,191,36,0.5); border-color: var(--warn); box-shadow: 0 0 8px rgba(251,191,36,0.4); }
+.gpu-cores-grid { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; margin: 12px 0; }
+.gpu-core-dot { width: 10px; height: 10px; border-radius: 1px; background: rgba(0,212,255,0.15); border: 1px solid rgba(0,212,255,0.2); transition: background 0.1s, box-shadow 0.1s; }
+.gpu-core-dot.exec { background: var(--accent); box-shadow: 0 0 4px rgba(0,212,255,0.5); }
+.speedup-badge { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px; background: rgba(118,255,3,0.08); border: 1px solid rgba(118,255,3,0.25); border-radius: 10px; margin-top: 12px; }
+.speedup-num { font-size: 2rem; font-weight: 900; color: var(--accent2); line-height: 1; }
+.progress-race { margin-top: 16px; }
+.race-bar-wrap { margin: 6px 0; display: flex; align-items: center; gap: 8px; }
+.race-label { font-size: 0.72rem; width: 40px; color: var(--text3); }
+.race-track { flex: 1; height: 14px; background: var(--bg); border-radius: 7px; overflow: hidden; border: 1px solid var(--border); }
+.race-fill { height: 100%; border-radius: 7px; transition: width 0.05s linear; }
+.race-fill-cpu { background: linear-gradient(90deg, #f59e0b, #d97706); }
+.race-fill-gpu { background: linear-gradient(90deg, var(--accent), #00aacc); }
+.race-time { font-size: 0.7rem; color: var(--text3); min-width: 50px; }
+
+/* ===== WARP TIMELINE ===== */
+.timeline-canvas-wrap { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 12px; overflow-x: auto; }
+.timeline-controls { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+.tl-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 0.72rem; }
+.tl-legend-item { display: flex; align-items: center; gap: 5px; }
+.tl-dot { width: 12px; height: 12px; border-radius: 2px; }
+
+/* ===== QUIZ ===== */
+.quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.quiz-score { font-size: 1.2rem; font-weight: 700; color: var(--accent); }
+.quiz-progress-wrap { flex: 1; margin: 0 20px; height: 6px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.quiz-progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent2)); border-radius: 3px; transition: width 0.3s; }
+.quiz-q-num { font-size: 0.72rem; color: var(--text3); }
+.quiz-question { background: var(--bg2); border: 1px solid var(--border); border-radius: 12px; padding: 24px; margin-bottom: 16px; }
+.quiz-q-text { font-size: 1rem; font-weight: 600; color: var(--text); line-height: 1.6; margin-bottom: 20px; }
+.quiz-q-tag { display: inline-block; margin-bottom: 12px; }
+.quiz-options { display: flex; flex-direction: column; gap: 10px; }
+.quiz-opt { background: var(--bg3); border: 1.5px solid var(--border); border-radius: 8px; padding: 12px 16px; cursor: pointer; font-size: 0.85rem; color: var(--text2); transition: all 0.2s; display: flex; align-items: center; gap: 10px; }
+.quiz-opt:hover:not(.disabled) { border-color: var(--accent); color: var(--text); background: rgba(0,212,255,0.06); }
+.quiz-opt.selected { border-color: var(--accent); background: rgba(0,212,255,0.1); color: var(--text); }
+.quiz-opt.correct { border-color: var(--green); background: rgba(74,222,128,0.12); color: var(--green); }
+.quiz-opt.wrong { border-color: var(--red); background: rgba(248,113,113,0.1); color: var(--red); }
+.quiz-opt.disabled { cursor: default; }
+.quiz-opt-letter { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 0.7rem; font-weight: 700; flex-shrink: 0; }
+.quiz-explanation { background: rgba(0,212,255,0.06); border: 1px solid rgba(0,212,255,0.2); border-left: 3px solid var(--accent); border-radius: 6px; padding: 14px 16px; font-size: 0.82rem; color: var(--text2); line-height: 1.7; margin-top: 12px; display: none; }
+.quiz-explanation.show { display: block; }
+.quiz-explanation strong { color: var(--accent); }
+.quiz-next-btn { background: linear-gradient(135deg, var(--accent), #0099cc); border: none; color: #000; padding: 10px 28px; border-radius: 8px; font-size: 0.9rem; font-weight: 700; cursor: pointer; margin-top: 14px; display: none; transition: all 0.2s; }
+.quiz-next-btn.show { display: inline-block; }
+.quiz-next-btn:hover { transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,255,0.3); }
+.quiz-results { text-align: center; padding: 40px; display: none; }
+.quiz-results.show { display: block; }
+.quiz-final-score { font-size: 3rem; font-weight: 900; margin: 16px 0; }
+.quiz-grade { font-size: 1rem; color: var(--text2); margin-bottom: 24px; }
+.quiz-retry-btn { background: linear-gradient(135deg, var(--accent2), #5cb800); border: none; color: #000; padding: 12px 32px; border-radius: 8px; font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+
+/* Animations */
+@keyframes pulse { 0%,100%{ opacity:1; } 50%{ opacity:0.5; } }
+@keyframes flow { from{ transform: translateX(-100%); } to{ transform: translateX(400%); } }
+.animate-flow { animation: flow 2s linear infinite; }
+
+/* Section title */
+.section-title { font-size: 1.1rem; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+.section-sub { font-size: 0.82rem; color: var(--text2); margin-bottom: 20px; line-height: 1.6; }
+
+.formula { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 10px 16px; font-family: 'Courier New', monospace; font-size: 0.82rem; color: var(--accent); margin: 8px 0; display: flex; align-items: center; gap: 8px; }
+.formula span { color: var(--text2); font-size: 0.72rem; }
+
+/* ===== REFERENCE TAB ===== */
+.ref-search-bar { display: flex; gap: 10px; align-items: center; margin-bottom: 20px; }
+.ref-search { flex: 1; background: var(--bg3); border: 1px solid var(--border); color: var(--text); padding: 10px 16px 10px 38px; border-radius: 8px; font-size: 0.88rem; outline: none; }
+.ref-search:focus { border-color: var(--accent); }
+.ref-search-icon { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text3); font-size: 14px; pointer-events: none; }
+.ref-search-wrap { position: relative; flex: 1; }
+.ref-cat-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+.ref-cat-btn { padding: 6px 14px; border-radius: 20px; font-size: 0.78rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border); background: var(--bg3); color: var(--text2); transition: all 0.2s; }
+.ref-cat-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ref-cat-btn.active { background: rgba(0,212,255,0.12); border-color: var(--accent); color: var(--accent); }
+.ref-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; }
+.ref-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 16px; transition: border-color 0.2s; }
+.ref-card:hover { border-color: var(--accent); }
+.ref-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.ref-card-name { font-family: 'Courier New', monospace; font-size: 0.95rem; font-weight: 700; color: var(--accent); line-height: 1.3; }
+.ref-card-type { font-size: 0.62rem; font-weight: 700; padding: 2px 7px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; margin-top: 2px; }
+.type-var   { background: rgba(0,212,255,0.12);   color: var(--accent);  border: 1px solid rgba(0,212,255,0.25); }
+.type-qual  { background: rgba(192,132,252,0.12); color: var(--accent4); border: 1px solid rgba(192,132,252,0.25); }
+.type-func  { background: rgba(118,255,3,0.1);   color: var(--accent2); border: 1px solid rgba(118,255,3,0.2); }
+.type-mem   { background: rgba(251,191,36,0.1);  color: var(--warn);    border: 1px solid rgba(251,191,36,0.2); }
+.type-sync  { background: rgba(248,113,113,0.1); color: var(--red);     border: 1px solid rgba(248,113,113,0.2); }
+.type-term  { background: rgba(100,116,139,0.15);color: var(--text2);   border: 1px solid rgba(100,116,139,0.25); }
+.type-pat   { background: rgba(255,107,53,0.12); color: var(--accent3); border: 1px solid rgba(255,107,53,0.25); }
+.ref-card-desc { font-size: 0.79rem; color: var(--text2); line-height: 1.6; margin-bottom: 8px; }
+.ref-card-code { background: #0d1117; border: 1px solid var(--border); border-radius: 5px; padding: 7px 10px; font-family: 'Courier New', monospace; font-size: 0.72rem; color: #c9d1d9; line-height: 1.6; white-space: pre; overflow-x: auto; }
+.ref-card-tip { font-size: 0.72rem; color: var(--text3); margin-top: 7px; border-top: 1px solid var(--border); padding-top: 7px; line-height: 1.5; }
+.ref-card-tip strong { color: var(--warn); }
+.ref-no-results { text-align: center; padding: 60px 20px; color: var(--text3); font-size: 0.9rem; grid-column: 1/-1; }
+.ref-count { font-size: 0.75rem; color: var(--text3); align-self: center; white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    <div>
+      <h1>GPGPU Architecture Explorer</h1>
+      <p>Interactive CUDA &amp; GPU Architecture Learning Tool</p>
+    </div>
+  </div>
+  <div class="selectors">
+    <div class="sel-group">
+      <label>Select GPU</label>
+      <select id="gpuSelect" onchange="onGpuChange()">
+        <option value="h100">NVIDIA H100 SXM5 (80GB)</option>
+        <option value="a100">NVIDIA A100 SXM4 (80GB)</option>
+        <option value="rtx4090">NVIDIA RTX 4090</option>
+        <option value="rtx3090">NVIDIA RTX 3090</option>
+      </select>
+    </div>
+    <div class="sel-group">
+      <label>Kernel / Computation</label>
+      <select id="kernelSelect" onchange="onKernelChange()">
+        <option value="vecadd">Vector Addition</option>
+        <option value="matadd">Matrix Addition</option>
+        <option value="matmul">Matrix Multiplication</option>
+      </select>
+    </div>
+  </div>
+</div>
+
+<div class="nav-tabs">
+  <div class="nav-tab active" onclick="switchTab('overview')" id="tab-overview"><span class="tab-icon">🖥</span> GPU Overview</div>
+  <div class="nav-tab" onclick="switchTab('threads')" id="tab-threads"><span class="tab-icon">⚙️</span> Thread Hierarchy</div>
+  <div class="nav-tab" onclick="switchTab('sm')" id="tab-sm"><span class="tab-icon">🔬</span> SM Architecture</div>
+  <div class="nav-tab" onclick="switchTab('memory')" id="tab-memory"><span class="tab-icon">💾</span> Memory Hierarchy</div>
+  <div class="nav-tab" onclick="switchTab('perf')" id="tab-perf"><span class="tab-icon">📊</span> Performance</div>
+  <div class="nav-tab" onclick="switchTab('cpugpu')" id="tab-cpugpu"><span class="tab-icon">⚡</span> CPU vs GPU</div>
+  <div class="nav-tab" onclick="switchTab('tour')" id="tab-tour"><span class="tab-icon">🎓</span> Guided Tour</div>
+  <div class="nav-tab" onclick="switchTab('quiz')" id="tab-quiz"><span class="tab-icon">🧠</span> Quiz</div>
+  <div class="nav-tab" onclick="switchTab('ref')" id="tab-ref"><span class="tab-icon">📖</span> Reference</div>
+</div>
+
+<div class="main">
+
+<!-- ========== OVERVIEW TAB ========== -->
+<div class="tab-content active" id="content-overview">
+  <div class="gpu-hero" id="gpuHero">
+    <div class="gpu-chip">
+      <div class="gpu-chip-label">CUDA</div>
+      <div class="gpu-chip-cores" id="heroChipCores">16896</div>
+    </div>
+    <div class="gpu-info">
+      <div class="gpu-name" id="heroName">NVIDIA H100 SXM5</div>
+      <div class="gpu-arch" id="heroArch">Hopper Architecture · GH100</div>
+      <div class="gpu-desc" id="heroDesc">The H100 is NVIDIA's data-center flagship, purpose-built for AI training and HPC. It introduces the Transformer Engine with FP8 precision, NVLink 4.0, and Confidential Computing support.</div>
+    </div>
+    <div>
+      <div class="stat-grid" id="heroStats"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">GPU Architecture Hierarchy</div>
+      <div class="arch-diagram" id="archDiagram"></div>
+      <div class="note">
+        <strong>How it works:</strong> The <em>Giga Thread Engine</em> distributes blocks across all SMs. Each SM runs multiple blocks concurrently, limited by register &amp; shared memory. This massive parallelism is the key to GPU performance.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">CUDA Core &amp; SM Breakdown</div>
+      <div id="smBreakdown"></div>
+      <div class="note note-green">
+        <strong>Key insight:</strong> An SM (Streaming Multiprocessor) is the fundamental compute unit. The H100 has 132 SMs, each with 128 CUDA cores, 4 warp schedulers, a tensor core array, and 256KB shared memory.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Selected Kernel: CUDA Code Preview</div>
+    <pre id="kernelCode"></pre>
+    <div class="note note-warn" id="kernelNote"></div>
+  </div>
+</div>
+
+<!-- ========== THREADS TAB ========== -->
+<div class="tab-content" id="content-threads">
+  <div class="section-title">Thread Hierarchy Visualizer</div>
+  <div class="section-sub">Configure your launch parameters and see exactly how the Giga Thread Engine maps your computation onto the GPU's physical resources.</div>
+
+  <div class="card">
+    <div class="card-title">Launch Configuration</div>
+    <div class="hier-controls">
+      <div class="ctrl-group">
+        <label>Grid Dim X <span class="ctrl-val" id="gridXVal">4</span></label>
+        <input type="range" min="1" max="16" value="4" id="gridX" oninput="updateHierarchy()">
+      </div>
+      <div class="ctrl-group">
+        <label>Grid Dim Y <span class="ctrl-val" id="gridYVal">2</span></label>
+        <input type="range" min="1" max="8" value="2" id="gridY" oninput="updateHierarchy()">
+      </div>
+      <div class="ctrl-group">
+        <label>Block Dim X <span class="ctrl-val" id="blkXVal">128</span></label>
+        <input type="range" min="32" max="1024" step="32" value="128" id="blkX" oninput="updateHierarchy()">
+      </div>
+      <div class="ctrl-group">
+        <label>Block Dim Y <span class="ctrl-val" id="blkYVal">1</span></label>
+        <input type="range" min="1" max="32" value="1" id="blkY" oninput="updateHierarchy()">
+      </div>
+      <button class="run-btn" onclick="animateWarps()">▶ Animate Execution</button>
+    </div>
+    <div class="formula" style="margin-top:12px;">
+      Total Threads = gridDim.x × gridDim.y × blockDim.x × blockDim.y = <span id="totalThreadsFormula" style="color:var(--accent2);font-weight:700;margin-left:4px;">1024</span>
+      &nbsp;&nbsp;|&nbsp;&nbsp; Warps per Block = ceil(blockDim / 32) = <span id="warpsPerBlockFormula" style="color:var(--accent);font-weight:700;margin-left:4px;">4</span>
+    </div>
+  </div>
+
+  <div class="card thread-viz">
+    <div class="giga-engine">
+      <div class="giga-box">🌀 Giga Thread Engine</div>
+      <div style="font-size:0.72rem;color:var(--text3);margin-top:4px;">Dispatches blocks to available SMs — tracks resource availability (registers, shared mem, warp slots)</div>
+    </div>
+    <div class="giga-arrow">▼</div>
+    <div class="grid-viz">
+      <div class="grid-header">
+        📐 Grid — <span id="gridDimLabel">4 × 2 blocks</span>
+        <span class="badge badge-cyan" id="totalBlocksBadge">8 blocks</span>
+      </div>
+      <div class="blocks-container" id="blocksContainer"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">SM Allocation</div>
+      <div style="font-size:0.78rem;color:var(--text2);">Active SMs highlighted — blocks distributed round-robin across available SMs</div>
+      <div class="sm-alloc-grid" id="smAllocGrid"></div>
+      <div style="display:flex;gap:12px;margin-top:10px;font-size:0.72rem;">
+        <span><span style="color:var(--accent)">■</span> Active SM</span>
+        <span><span style="color:var(--text3)">■</span> Idle SM</span>
+      </div>
+      <div class="note">
+        <strong>Block-to-SM mapping:</strong> The Giga Thread Engine assigns blocks to SMs based on available resources. Multiple blocks can run on a single SM simultaneously (occupancy). An H100 SM can host up to 32 blocks and 64 warps (2048 threads) concurrently.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Warp Mechanics</div>
+      <div class="note note-green" style="margin-top:0">
+        <strong>What is a Warp?</strong> A warp is a group of exactly 32 threads that execute the same instruction simultaneously (SIMT — Single Instruction Multiple Threads). The warp is the fundamental scheduling unit of the GPU.
+      </div>
+      <div style="margin-top:12px;font-size:0.82rem;color:var(--text2);">Warp divergence example:</div>
+      <pre style="margin-top:8px;font-size:0.72rem;"><span class="cm">// Threads in same warp take different paths → DIVERGENCE</span>
+<span class="kw">if</span> (threadIdx.x % <span class="num">2</span> == <span class="num">0</span>) {
+  doWorkA(); <span class="cm">// 16 threads run, 16 masked off</span>
+} <span class="kw">else</span> {
+  doWorkB(); <span class="cm">// 16 threads run, 16 masked off</span>
+}
+<span class="cm">// Result: 2x serialization, ~50% efficiency</span></pre>
+      <div class="note note-warn">
+        <strong>Avoid divergence!</strong> When threads in a warp execute different branches, the GPU serializes them. Design kernels so all 32 threads in a warp take the same path.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== SM TAB ========== -->
+<div class="tab-content" id="content-sm">
+  <div class="section-title">Streaming Multiprocessor (SM) Deep Dive</div>
+  <div class="section-sub">Each SM is a self-contained compute engine. Understanding what's inside an SM explains occupancy, latency hiding, and how to write efficient kernels.</div>
+
+  <div class="card" id="smSpecCard"></div>
+
+  <div class="grid-2" style="margin-top:20px;">
+    <div class="card">
+      <div class="card-title">Warp Schedulers &amp; Instruction Pipeline</div>
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px;">The H100 SM has 4 warp schedulers, each capable of issuing 1 instruction/clock. This allows hiding memory latency by switching between warps.</div>
+      <div class="warp-scheduler" id="warpSchedulerViz"></div>
+      <div class="note">
+        <strong>Latency hiding:</strong> While a warp waits for memory (hundreds of cycles), the scheduler switches to another ready warp. To hide latency fully, you need enough warps in flight. This is called <em>occupancy</em>.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Execution Pipeline Stages</div>
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px;">Each instruction flows through these pipeline stages inside the SM:</div>
+      <div style="display:flex;flex-direction:column;gap:8px;" id="pipelineViz"></div>
+      <div class="note">
+        <strong>SIMT Width:</strong> Each pipeline stage operates on 32 threads (1 warp) simultaneously. Tensor cores operate on 16×16 matrix tiles per cycle, processing 256 elements at once.
+      </div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Register File</div>
+      <div style="font-size:0.78rem;color:var(--text2);">Each SM has 65,536 32-bit registers shared among all resident threads. More registers per thread = fewer concurrent warps (lower occupancy).</div>
+      <div class="register-file" id="regFileViz" style="margin-top:12px;"></div>
+      <div style="margin-top:8px;font-size:0.72rem;color:var(--text3);">Each cell = 256 registers. Highlighted = in use by current block.</div>
+      <div class="formula">
+        Max threads = 65536 registers ÷ registers_per_thread
+        <span>(e.g., 32 regs/thread → 2048 max threads)</span>
+      </div>
+      <div class="note note-warn">
+        <strong>Register spilling:</strong> If a kernel uses too many registers, the compiler spills them to local memory (slow global memory). Use <code>__launch_bounds__</code> or <code>--maxrregcount</code> to control this.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Shared Memory (SMEM) &amp; L1 Cache</div>
+      <div style="font-size:0.78rem;color:var(--text2);">Shared memory is an explicit programmer-managed cache, physically on the SM chip. All threads in a block can read/write it. ~100× faster than global memory.</div>
+      <div id="shmemViz" style="margin-top:12px;"></div>
+      <pre style="margin-top:10px;font-size:0.72rem;"><span class="kw">__shared__</span> <span class="ty">float</span> tile[<span class="num">32</span>][<span class="num">32</span>]; <span class="cm">// 4KB tile in SMEM</span>
+tile[threadIdx.y][threadIdx.x] = d_A[row * N + col];
+<span class="fn">__syncthreads</span>(); <span class="cm">// barrier — all threads must reach here</span>
+<span class="cm">// Now read tile[...] — fast SMEM access</span></pre>
+      <div class="note note-green">
+        <strong>Bank conflicts:</strong> Shared memory has 32 banks. If multiple threads access the same bank simultaneously (except broadcast), access is serialized. Arrange data to ensure stride-1 access per warp row.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Warp Execution Timeline — Latency Hiding Visualizer</div>
+    <div style="font-size:0.82rem;color:var(--text2);margin-bottom:12px;">Each row is a warp. Colors show what each warp is doing each clock cycle. Notice how the SM stays busy by switching to a <em>ready</em> warp whenever another <em>stalls</em> on memory.</div>
+    <div class="timeline-controls">
+      <button class="run-btn" onclick="startTimeline()" id="tlPlayBtn">▶ Play</button>
+      <button class="run-btn" style="background:var(--bg3);color:var(--text);border:1px solid var(--border)" onclick="resetTimeline()">↺ Reset</button>
+      <div class="tl-legend">
+        <div class="tl-legend-item"><div class="tl-dot" style="background:#00d4ff"></div> Executing</div>
+        <div class="tl-legend-item"><div class="tl-dot" style="background:#fbbf24"></div> Mem Stall</div>
+        <div class="tl-legend-item"><div class="tl-dot" style="background:#4ade80"></div> Ready</div>
+        <div class="tl-legend-item"><div class="tl-dot" style="background:#1e2d45"></div> Idle</div>
+        <div class="tl-legend-item"><div class="tl-dot" style="background:#f87171"></div> Diverged</div>
+      </div>
+    </div>
+    <div class="timeline-canvas-wrap">
+      <canvas id="timelineCanvas" width="820" height="320" style="width:100%;max-width:820px;display:block;"></canvas>
+    </div>
+    <div class="note" style="margin-top:12px">
+      <strong>Latency hiding in action:</strong> Global memory has ~400-800 cycle latency. With 64 warps resident, the SM can issue a new instruction every cycle — hiding memory stalls completely when occupancy is high enough. This is why <em>occupancy matters</em>.
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Tensor Cores (Matrix Multiply-Accumulate Units)</div>
+    <div class="grid-2" style="margin-top:8px;">
+      <div>
+        <div style="font-size:0.82rem;color:var(--text2);margin-bottom:10px;">Tensor Cores perform D = A×B + C in a single clock cycle on 4×4 matrix tiles (4th gen: 16×16 tiles with FP8). They deliver 10-30× more throughput than CUDA cores for matrix operations.</div>
+        <div id="tensorCoreViz"></div>
+        <div class="note">
+          <strong>WMMA API:</strong> Use <code>nvcuda::wmma</code> or cuBLAS/cuDNN to leverage Tensor Cores. Your matrix dimensions must be multiples of 16 (or 8 for FP16) for best performance.
+        </div>
+      </div>
+      <div>
+        <pre style="font-size:0.72rem;"><span class="pp">#include</span> <span class="str">&lt;mma.h&gt;</span>
+<span class="kw">using namespace</span> nvcuda::wmma;
+
+<span class="cm">// Declare matrix fragments</span>
+fragment&lt;matrix_a, <span class="num">16</span>,<span class="num">16</span>,<span class="num">16</span>, half, row_major&gt; a_frag;
+fragment&lt;matrix_b, <span class="num">16</span>,<span class="num">16</span>,<span class="num">16</span>, half, col_major&gt; b_frag;
+fragment&lt;accumulator, <span class="num">16</span>,<span class="num">16</span>,<span class="num">16</span>, <span class="ty">float</span>&gt; c_frag;
+
+<span class="fn">fill_fragment</span>(c_frag, <span class="num">0.0f</span>);
+<span class="fn">load_matrix_sync</span>(a_frag, a_ptr, <span class="num">16</span>);
+<span class="fn">load_matrix_sync</span>(b_frag, b_ptr, <span class="num">16</span>);
+<span class="fn">mma_sync</span>(c_frag, a_frag, b_frag, c_frag);
+<span class="fn">store_matrix_sync</span>(c_ptr, c_frag, <span class="num">16</span>, mem_row_major);</pre>
+        <div class="note note-warn">
+          <strong>Tensor Core generations:</strong> 1st (V100, FP16), 2nd (A100, BF16/TF32), 3rd (H100, FP8), 4th (Blackwell, FP4). Each generation doubles or quadruples throughput.
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== MEMORY TAB ========== -->
+<div class="tab-content" id="content-memory">
+  <div class="section-title">GPU Memory Hierarchy</div>
+  <div class="section-sub">Memory is often the bottleneck in GPU kernels. Understanding each memory type — its size, latency, bandwidth, and scope — is critical for writing fast CUDA code.</div>
+
+  <div class="card">
+    <div class="card-title">Memory Hierarchy Pyramid (click to explore)</div>
+    <div class="mem-pyramid" id="memPyramid"></div>
+  </div>
+
+  <div class="card" id="memDetailCard">
+    <div class="card-title">Memory Type Details</div>
+    <div id="memDetailContent"></div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">Memory Access Coalescing</div>
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;">When all 32 threads in a warp access consecutive memory addresses, the GPU coalesces them into 1–2 wide transactions. Strided or random access wastes bandwidth.</div>
+      <div class="coal-viz" id="coalViz"></div>
+      <div class="note">
+        <strong>Golden rule:</strong> Thread N should access element N. Use <code>threadIdx.x + blockIdx.x * blockDim.x</code> as your base index for coalesced global memory access.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Shared Memory Tiling (Matrix Multiply)</div>
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:8px;">Without tiling: each element of A and B loaded N times from global memory. With tiling: loaded once into SMEM, reused TILE_SIZE times.</div>
+      <div id="tilingViz"></div>
+      <div class="formula">
+        Bandwidth reduction = TILE_SIZE × (global loads without tiling / global loads with tiling)
+        <span>e.g., 32×32 tile → 32× fewer global memory reads</span>
+      </div>
+      <div class="note note-green">
+        <strong>Rule of thumb:</strong> If a data element is used more than once in a kernel, it should live in shared memory. For matrix multiply, each tile element is reused TILE_SIZE times.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Memory Type Cheat Sheet</div>
+    <div id="memCheatSheet"></div>
+  </div>
+</div>
+
+<!-- ========== PERFORMANCE TAB ========== -->
+<div class="tab-content" id="content-perf">
+  <div class="section-title">Performance Analysis</div>
+  <div class="section-sub">Use these metrics to understand and optimize your kernel. Most bottlenecks fall into: compute-bound, memory-bound, or latency-bound categories.</div>
+
+  <div class="perf-metrics" id="perfMetrics"></div>
+
+  <div class="grid-2">
+    <div class="card roofline">
+      <div class="card-title">Roofline Model</div>
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px;">Plots peak compute vs memory bandwidth ceiling. Your kernel's arithmetic intensity determines which limits it.</div>
+      <canvas id="rooflineCanvas" width="500" height="300" style="width:100%;max-width:500px;"></canvas>
+      <div class="note">
+        <strong>Arithmetic Intensity (AI) = FLOPs / Bytes.</strong> If your kernel is left of the ridge point, it's memory-bound. Right of it = compute-bound. Target: maximize AI via tiling &amp; reuse.
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Occupancy Calculator</div>
+      <div style="font-size:0.78rem;color:var(--text2);margin-bottom:12px;">Occupancy = Active warps / Max warps per SM. Higher occupancy helps hide latency, but isn't always the bottleneck.</div>
+      <div id="occupancyCalc"></div>
+      <div class="note note-warn">
+        <strong>Occupancy ≠ Performance.</strong> A kernel with 50% occupancy can outperform one at 100% if it has fewer memory stalls. Focus on hiding latency and maximizing memory bandwidth first.
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Optimization Checklist for <span id="kernelOptName">Vector Addition</span></div>
+    <div id="optChecklist"></div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Key CUDA Performance Guidelines</div>
+    <div class="grid-2" style="margin-top:8px;">
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:var(--accent);margin-bottom:8px;">✅ DO</div>
+        <div id="perfDo" style="font-size:0.82rem;color:var(--text2);line-height:2;"></div>
+      </div>
+      <div>
+        <div style="font-size:0.85rem;font-weight:600;color:var(--red);margin-bottom:8px;">❌ AVOID</div>
+        <div id="perfAvoid" style="font-size:0.82rem;color:var(--text2);line-height:2;"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== CPU vs GPU TAB ========== -->
+<div class="tab-content" id="content-cpugpu">
+  <div class="section-title">CPU vs GPU: Parallel Execution</div>
+  <div class="section-sub">See why GPUs obliterate CPUs at data-parallel workloads — it's all about trading deep single-threaded performance for massive concurrency.</div>
+
+  <div class="card">
+    <div class="card-title">Architecture Philosophy</div>
+    <div class="cpugpu-split">
+      <div class="cpugpu-panel cpugpu-cpu">
+        <div class="cpugpu-header">
+          <div class="cpugpu-icon cpu-icon">🖥</div>
+          <div><div class="cpugpu-title cpu-title">CPU — Latency Optimized</div>
+          <div style="font-size:0.72rem;color:var(--text3)">Few powerful cores, complex control, deep cache</div></div>
+        </div>
+        <div style="font-size:0.78rem;color:var(--text2);line-height:1.7;margin-bottom:10px">A modern CPU (e.g., AMD Ryzen 9) has 16 cores, each with deep out-of-order execution, branch prediction, and large private caches. Each core can handle complex, sequential logic fast.</div>
+        <div class="cpu-cores-viz" id="cpuCoresViz"></div>
+        <div style="font-size:0.7rem;color:var(--text3);margin-top:4px">Each box = 1 CPU core (complex, powerful)</div>
+        <div style="margin-top:12px;font-size:0.78rem;color:var(--text2)"><strong style="color:var(--warn)">Chip area breakdown:</strong> ~80% cache &amp; control logic, ~20% ALUs</div>
+      </div>
+      <div class="cpugpu-panel cpugpu-gpu">
+        <div class="cpugpu-header">
+          <div class="cpugpu-icon gpu-icon">⚡</div>
+          <div><div class="cpugpu-title gpu-title">GPU — Throughput Optimized</div>
+          <div style="font-size:0.72rem;color:var(--text3)">Thousands of simple cores, high bandwidth, SIMT</div></div>
+        </div>
+        <div style="font-size:0.78rem;color:var(--text2);line-height:1.7;margin-bottom:10px">The H100 has 16,896 CUDA cores — each simpler than a CPU core, but together delivering 100× more raw throughput. Latency per thread is high, but thousands run simultaneously.</div>
+        <div class="gpu-cores-grid" id="gpuCoresViz"></div>
+        <div style="font-size:0.7rem;color:var(--text3);margin-top:4px">Each dot = 1 CUDA core (simple, many)</div>
+        <div style="margin-top:12px;font-size:0.78rem;color:var(--text2)"><strong style="color:var(--accent)">Chip area breakdown:</strong> ~60% ALUs, ~30% memory controllers, ~10% control</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Live Execution Race — <span id="cpugpuKernelLabel">Vector Addition (N=1M)</span></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:16px">
+      <div>
+        <div style="font-size:0.8rem;font-weight:600;color:var(--warn);margin-bottom:6px">CPU — Sequential Loop</div>
+        <pre style="font-size:0.73rem"><span class="kw">for</span> (<span class="ty">int</span> i = <span class="num">0</span>; i < N; i++) {
+    C[i] = A[i] + B[i];  <span class="cm">// one at a time</span>
+}
+<span class="cm">// ~1M iterations, single core</span></pre>
+      </div>
+      <div>
+        <div style="font-size:0.8rem;font-weight:600;color:var(--accent);margin-bottom:6px">GPU — Parallel Kernel</div>
+        <pre style="font-size:0.73rem"><span class="ty">int</span> i = blockIdx.x*blockDim.x + threadIdx.x;
+<span class="kw">if</span> (i < N) C[i] = A[i] + B[i];
+<span class="cm">// ~16000 threads run simultaneously</span></pre>
+      </div>
+    </div>
+    <div class="progress-race" id="executionRace">
+      <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text3);margin-bottom:6px">
+        <span>Progress (% of N elements processed)</span>
+        <span id="raceStatus">Press Play to start</span>
+      </div>
+      <div class="race-bar-wrap"><div class="race-label" style="color:var(--warn)">CPU</div><div class="race-track"><div class="race-fill race-fill-cpu" id="raceCPU" style="width:0%"></div></div><div class="race-time" id="raceCPUTime">0 ms</div></div>
+      <div class="race-bar-wrap"><div class="race-label" style="color:var(--accent)">GPU</div><div class="race-track"><div class="race-fill race-fill-gpu" id="raceGPU" style="width:0%"></div></div><div class="race-time" id="raceGPUTime">0 ms</div></div>
+      <div style="margin-top:12px;display:flex;gap:12px">
+        <button class="run-btn" onclick="startRace()">▶ Start Race</button>
+        <button class="run-btn" style="background:var(--bg3);color:var(--text);border:1px solid var(--border)" onclick="resetRace()">↺ Reset</button>
+        <div class="sel-group" style="margin-left:auto">
+          <label>Problem Size</label>
+          <select id="raceSizeSelect" style="min-width:120px">
+            <option value="1000000">N = 1 million</option>
+            <option value="10000000">N = 10 million</option>
+            <option value="100000000">N = 100 million</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="speedup-badge" id="speedupBadge" style="display:none">
+      <div style="text-align:center"><div class="speedup-num" id="speedupNum">—</div><div style="font-size:0.72rem;color:var(--text3)">× Speedup</div></div>
+      <div style="font-size:0.82rem;color:var(--text2);max-width:300px" id="speedupExplain"></div>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title">When GPUs WIN</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(74,222,128,0.05);border:1px solid rgba(74,222,128,0.15);border-radius:6px"><span style="color:var(--green)">✓</span>Data-parallel loops (same op on millions of elements)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(74,222,128,0.05);border:1px solid rgba(74,222,128,0.15);border-radius:6px"><span style="color:var(--green)">✓</span>Matrix/tensor operations (deep learning, HPC)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(74,222,128,0.05);border:1px solid rgba(74,222,128,0.15);border-radius:6px"><span style="color:var(--green)">✓</span>Image/video processing (every pixel independently)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(74,222,128,0.05);border:1px solid rgba(74,222,128,0.15);border-radius:6px"><span style="color:var(--green)">✓</span>Physics simulations (particles, fluid, N-body)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(74,222,128,0.05);border:1px solid rgba(74,222,128,0.15);border-radius:6px"><span style="color:var(--green)">✓</span>Cryptography &amp; hashing at scale</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">When CPUs WIN</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-top:4px">
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:6px"><span style="color:var(--warn)">★</span>Complex branching logic with many different code paths</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:6px"><span style="color:var(--warn)">★</span>Tasks with data dependencies (each step needs prior result)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:6px"><span style="color:var(--warn)">★</span>Low-latency single requests (OS, databases, web servers)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:6px"><span style="color:var(--warn)">★</span>Recursion &amp; irregular pointer-chasing (linked lists, trees)</div>
+        <div style="display:flex;gap:8px;font-size:0.82rem;color:var(--text2);padding:8px 12px;background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.15);border-radius:6px"><span style="color:var(--warn)">★</span>Serial preprocessing before GPU offload</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Amdahl's Law — Why Not Everything Goes on GPU</div>
+    <div class="grid-2" style="margin-top:8px">
+      <div>
+        <div style="font-size:0.85rem;color:var(--text2);line-height:1.8;margin-bottom:12px">Even if the GPU is infinitely fast, the <em>serial portion</em> of your code sets a hard ceiling on overall speedup. This is <strong style="color:var(--accent)">Amdahl's Law</strong>.</div>
+        <div class="formula">Speedup = 1 / (S + (1-S)/N) <span>S = serial fraction, N = parallel speedup</span></div>
+        <div style="margin-top:12px;font-size:0.82rem;color:var(--text2)">If 10% of your code is serial: maximum speedup ≤ 10× no matter how fast the GPU.</div>
+        <div class="note note-warn" style="margin-top:12px"><strong>Key insight:</strong> Minimize CPU↔GPU data transfers (PCIe is slow). Keep data on GPU across kernels. Use asynchronous execution to overlap compute and transfer.</div>
+      </div>
+      <div id="amdahlViz" style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:16px">
+        <canvas id="amdahlCanvas" width="320" height="200" style="width:100%;max-width:320px"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========== GUIDED TOUR TAB ========== -->
+<div class="tab-content" id="content-tour">
+  <div class="section-title">Guided Learning Tour</div>
+  <div class="section-sub">Eight structured lessons that build your CUDA knowledge from the ground up. Complete each one before moving to the next.</div>
+  <div class="tour-progress">
+    <span style="font-size:0.75rem;color:var(--text3)">Progress</span>
+    <div class="tour-progress-bar"><div class="tour-progress-fill" id="tourProgressFill" style="width:12.5%"></div></div>
+    <span style="font-size:0.75rem;color:var(--text2)" id="tourProgressLabel">Lesson 1 of 8</span>
+  </div>
+  <div class="tour-steps" id="tourStepDots"></div>
+  <div class="tour-card" id="tourCard"></div>
+</div>
+
+<!-- ========== QUIZ TAB ========== -->
+<div class="tab-content" id="content-quiz">
+  <div class="section-title">CUDA Knowledge Quiz</div>
+  <div class="section-sub">Test your understanding of GPU architecture and CUDA programming. 15 questions across all topics.</div>
+  <div id="quizMain">
+    <div class="quiz-header">
+      <div class="quiz-score">Score: <span id="quizScore">0</span>/<span id="quizTotal">15</span></div>
+      <div class="quiz-progress-wrap"><div class="quiz-progress-fill" id="quizProgressFill" style="width:0%"></div></div>
+      <div class="quiz-q-num" id="quizQNum">Question 1 of 15</div>
+    </div>
+    <div class="quiz-question" id="quizQuestion"></div>
+    <div class="quiz-results" id="quizResults">
+      <div style="font-size:3rem">🏆</div>
+      <div class="quiz-final-score" id="quizFinalScore"></div>
+      <div class="quiz-grade" id="quizGrade"></div>
+      <button class="quiz-retry-btn" onclick="initQuiz()">Try Again</button>
+    </div>
+  </div>
+</div>
+
+<!-- ========== REFERENCE TAB ========== -->
+<div class="tab-content" id="content-ref">
+  <div class="section-title">CUDA & GPGPU Quick Reference</div>
+  <div class="section-sub">Searchable glossary of every term, built-in variable, qualifier, function, and pattern you'll encounter in CUDA programming. Click any category to filter.</div>
+  <div class="ref-search-bar">
+    <div class="ref-search-wrap">
+      <span class="ref-search-icon">🔍</span>
+      <input class="ref-search" id="refSearch" type="text" placeholder="Search terms, functions, variables..." oninput="filterRef()">
+    </div>
+    <span class="ref-count" id="refCount"></span>
+  </div>
+  <div class="ref-cat-tabs" id="refCatTabs"></div>
+  <div class="ref-grid" id="refGrid"></div>
+</div>
+
+</div><!-- /main -->
+
+<div class="tooltip" id="tooltip"></div>
+
+<script>
+// ======================================
+// GPU DATA
+// ======================================
+const GPUS = {
+  h100: {
+    name: 'NVIDIA H100 SXM5',
+    arch: 'Hopper Architecture · GH100',
+    desc: 'NVIDIA\'s data-center flagship for AI/HPC. Introduces FP8 Tensor Cores, NVLink 4.0, 4th-gen NVSwitch, and Confidential Computing. Designed for LLM training at scale.',
+    sm: 132, cudaCores: 16896, coresPerSM: 128, warpSchedulers: 4,
+    tensorCores: 528, memory: '80 GB HBM3', memBW: '3.35 TB/s',
+    l2: '50 MB', sharedMemPerSM: '228 KB', regFile: '65536 per SM',
+    fp32: '67 TFLOPS', fp16: '1979 TFLOPS', int8: '3958 TOPS',
+    maxWarpsPerSM: 64, maxBlocksPerSM: 32, maxThreadsPerBlock: 1024,
+    year: 2022, tdp: '700W', process: 'TSMC 4N',
+    color: '#00d4ff'
+  },
+  a100: {
+    name: 'NVIDIA A100 SXM4',
+    arch: 'Ampere Architecture · GA100',
+    desc: 'Previous-gen data-center GPU, widely deployed in cloud AI. Features 3rd-gen Tensor Cores, MIG (Multi-Instance GPU), NVLink 3.0, and improved sparsity support.',
+    sm: 108, cudaCores: 6912, coresPerSM: 64, warpSchedulers: 4,
+    tensorCores: 432, memory: '80 GB HBM2e', memBW: '2.0 TB/s',
+    l2: '40 MB', sharedMemPerSM: '164 KB', regFile: '65536 per SM',
+    fp32: '19.5 TFLOPS', fp16: '312 TFLOPS', int8: '624 TOPS',
+    maxWarpsPerSM: 64, maxBlocksPerSM: 32, maxThreadsPerBlock: 1024,
+    year: 2020, tdp: '400W', process: 'Samsung 7nm',
+    color: '#76ff03'
+  },
+  rtx4090: {
+    name: 'NVIDIA RTX 4090',
+    arch: 'Ada Lovelace · AD102',
+    desc: 'Consumer flagship GPU. Features 4th-gen Tensor Cores (FP8), 3rd-gen RT Cores, DLSS 3 with Frame Generation, and AV1 encode. Excellent for local AI inference.',
+    sm: 128, cudaCores: 16384, coresPerSM: 128, warpSchedulers: 4,
+    tensorCores: 512, memory: '24 GB GDDR6X', memBW: '1.008 TB/s',
+    l2: '72 MB', sharedMemPerSM: '100 KB', regFile: '65536 per SM',
+    fp32: '82.6 TFLOPS', fp16: '165.2 TFLOPS', int8: '660.6 TOPS',
+    maxWarpsPerSM: 48, maxBlocksPerSM: 24, maxThreadsPerBlock: 1024,
+    year: 2022, tdp: '450W', process: 'TSMC 4N',
+    color: '#ff6b35'
+  },
+  rtx3090: {
+    name: 'NVIDIA RTX 3090',
+    arch: 'Ampere Architecture · GA102',
+    desc: 'Previous-gen consumer top GPU. Popular for ML research due to 24GB VRAM. Features 2nd-gen RT Cores, 3rd-gen Tensor Cores (TF32/BF16), and strong double-precision.',
+    sm: 82, cudaCores: 10496, coresPerSM: 128, warpSchedulers: 4,
+    tensorCores: 328, memory: '24 GB GDDR6X', memBW: '936 GB/s',
+    l2: '6 MB', sharedMemPerSM: '100 KB', regFile: '65536 per SM',
+    fp32: '35.6 TFLOPS', fp16: '71 TFLOPS', int8: '284 TOPS',
+    maxWarpsPerSM: 48, maxBlocksPerSM: 16, maxThreadsPerBlock: 1024,
+    year: 2020, tdp: '350W', process: 'Samsung 8nm',
+    color: '#c084fc'
+  }
+};
+
+const KERNELS = {
+  vecadd: {
+    name: 'Vector Addition',
+    desc: 'Simplest GPU kernel — embarrassingly parallel. Each thread computes one output element. Memory-bound.',
+    code: `<span class="cm">// Vector Addition: C[i] = A[i] + B[i]</span>
+<span class="kw">__global__</span> <span class="ty">void</span> <span class="fn">vecAdd</span>(<span class="ty">float</span>* A, <span class="ty">float</span>* B, <span class="ty">float</span>* C, <span class="ty">int</span> N) {
+    <span class="ty">int</span> i = blockIdx.x * blockDim.x + threadIdx.x;
+    <span class="kw">if</span> (i < N) {
+        C[i] = A[i] + B[i];  <span class="cm">// 1 FLOP, 3 memory ops</span>
+    }
+}
+
+<span class="cm">// Launch: 1D grid, 1D blocks of 256 threads</span>
+<span class="ty">int</span> blocks = (N + <span class="num">255</span>) / <span class="num">256</span>;
+<span class="fn">vecAdd</span>&lt;&lt;&lt;blocks, <span class="num">256</span>&gt;&gt;&gt;(d_A, d_B, d_C, N);`,
+    note: '<strong>Arithmetic Intensity = 1/12 FLOP/byte</strong> (1 ADD, 2 reads + 1 write × 4 bytes). Purely memory-bound. Optimal when memory accesses are coalesced.',
+    ai: 0.083, dim: '1D',
+    optTips: ['Use 256 or 512 threads/block', 'Ensure coalesced memory access (stride-1)', 'Use float4 loads to increase memory transaction width', 'Consider vectorized loads: reinterpret as float4'],
+    perf: { occupancy: 0.85, memUtil: 0.92, compUtil: 0.12, l2Hit: 0.2 }
+  },
+  matadd: {
+    name: 'Matrix Addition',
+    desc: 'Element-wise matrix addition using 2D thread blocks. Maps naturally to 2D data.',
+    code: `<span class="cm">// Matrix Addition: C[r][c] = A[r][c] + B[r][c]</span>
+<span class="kw">__global__</span> <span class="ty">void</span> <span class="fn">matAdd</span>(<span class="ty">float</span>* A, <span class="ty">float</span>* B, <span class="ty">float</span>* C, <span class="ty">int</span> M, <span class="ty">int</span> N) {
+    <span class="ty">int</span> col = blockIdx.x * blockDim.x + threadIdx.x;
+    <span class="ty">int</span> row = blockIdx.y * blockDim.y + threadIdx.y;
+    <span class="kw">if</span> (row < M && col < N) {
+        <span class="ty">int</span> idx = row * N + col;
+        C[idx] = A[idx] + B[idx]; <span class="cm">// row-major layout</span>
+    }
+}
+
+<span class="cm">// Launch: 2D grid & blocks</span>
+dim3 <span class="fn">threads</span>(<span class="num">16</span>, <span class="num">16</span>); <span class="cm">// 256 threads/block</span>
+dim3 <span class="fn">blocks</span>((N+<span class="num">15</span>)/<span class="num">16</span>, (M+<span class="num">15</span>)/<span class="num">16</span>);
+<span class="fn">matAdd</span>&lt;&lt;&lt;blocks, threads&gt;&gt;&gt;(d_A, d_B, d_C, M, N);`,
+    note: '<strong>2D thread mapping</strong> makes index calculation intuitive. threadIdx.x maps to columns (varies fastest) ensuring coalesced access in row-major C arrays.',
+    ai: 0.083, dim: '2D',
+    optTips: ['Use 16×16 or 32×8 thread blocks', 'Ensure inner dimension (x) maps to matrix columns for coalescing', 'Pad matrix dimensions to multiples of 32', 'Consider float4 loads for 2× memory bandwidth'],
+    perf: { occupancy: 0.80, memUtil: 0.88, compUtil: 0.10, l2Hit: 0.25 }
+  },
+  matmul: {
+    name: 'Matrix Multiplication',
+    desc: 'C = A × B. The canonical GPU optimization example. Showcases shared memory tiling to reduce global memory traffic.',
+    code: `<span class="pp">#define</span> TILE <span class="num">32</span>
+<span class="kw">__global__</span> <span class="ty">void</span> <span class="fn">matMul</span>(<span class="ty">float</span>* A, <span class="ty">float</span>* B, <span class="ty">float</span>* C, <span class="ty">int</span> N) {
+    <span class="kw">__shared__</span> <span class="ty">float</span> As[TILE][TILE], Bs[TILE][TILE];
+    <span class="ty">int</span> row = blockIdx.y*TILE + threadIdx.y;
+    <span class="ty">int</span> col = blockIdx.x*TILE + threadIdx.x;
+    <span class="ty">float</span> sum = <span class="num">0.0f</span>;
+    <span class="kw">for</span> (<span class="ty">int</span> t = <span class="num">0</span>; t < N/TILE; t++) {
+        As[threadIdx.y][threadIdx.x] = A[row*N + t*TILE + threadIdx.x];
+        Bs[threadIdx.y][threadIdx.x] = B[(t*TILE + threadIdx.y)*N + col];
+        <span class="fn">__syncthreads</span>(); <span class="cm">// wait for all loads</span>
+        <span class="kw">for</span> (<span class="ty">int</span> k = <span class="num">0</span>; k < TILE; k++)
+            sum += As[threadIdx.y][k] * Bs[k][threadIdx.x];
+        <span class="fn">__syncthreads</span>(); <span class="cm">// wait before next tile</span>
+    }
+    C[row*N + col] = sum;
+}`,
+    note: '<strong>Arithmetic Intensity = TILE/2 FLOP/byte</strong> (2N² FLOPs, 2N² bytes loaded but reused TILE times). A 32×32 tile gives AI = 16 — near compute-bound on modern GPUs.',
+    ai: 16, dim: '2D',
+    optTips: ['Use 32×32 tiles in shared memory', 'Double-buffer tiles to overlap compute & memory', 'Use Tensor Cores via WMMA for 10-30× speedup', 'Unroll inner loop with #pragma unroll', 'Consider cuBLAS for production (hand-tuned assembly)'],
+    perf: { occupancy: 0.75, memUtil: 0.45, compUtil: 0.88, l2Hit: 0.75 }
+  }
+};
+
+const MEMORY_TYPES = [
+  { name: 'Registers', scope: 'Per Thread', size: '65536 × 4B/SM', latency: '1 cycle', bw: '~20 TB/s', color: '#ff6b35', pct: 95,
+    desc: 'Fastest storage on the GPU — on-chip, zero-latency. Each thread has up to 255 private 32-bit registers. The register file is physically distributed across the SM.',
+    tips: 'Minimize register usage to maximize occupancy. Use __launch_bounds__ to give the compiler register budget hints. Avoid arrays in registers — they may be placed in local memory.',
+    example: 'float a = ...; // stored in register\nfloat b = a * 2.0f; // all register ops — 1 cycle' },
+  { name: 'Shared Memory / L1', scope: 'Per Block (SM)', size: '48–228 KB/SM', latency: '~4 cycles', bw: '~20 TB/s', color: '#76ff03', pct: 88,
+    desc: 'On-chip SRAM shared by all threads in a block. Explicitly managed by the programmer. Physically the same chip area as L1 cache — configurable split. Use for inter-thread communication and data reuse.',
+    tips: 'Avoid bank conflicts (32 banks, 4-byte wide). Pad shared arrays by 1 to prevent conflicts. Always __syncthreads() after writing before reading.',
+    example: '__shared__ float tile[32][32]; // 4KB\ntile[ty][tx] = global[...]; // load once\n__syncthreads();\nval = tile[tx][ty]; // reuse many times' },
+  { name: 'L2 Cache', scope: 'Whole GPU', size: '6–72 MB', latency: '~40 cycles', bw: '~4 TB/s', color: '#fbbf24', pct: 70,
+    desc: 'Shared last-level on-chip cache. All SMs share this. Automatically managed by hardware. L2 is crucial for reuse across blocks and for reducing global memory traffic.',
+    tips: 'Access patterns with spatial locality improve L2 hit rate. On H100/A100, use cudaAccessPolicyWindow to give hints to the L2 replacement policy for streaming vs. persisting data.',
+    example: '// Temporal locality helps L2\nfor (int i = 0; i < K; i++)\n  result += A[row*K+i] * B[i*N+col];\n// A row reused N times — fits L2 if small' },
+  { name: 'Global Memory', scope: 'Whole GPU', size: '24–80 GB', latency: '400–800 cycles', bw: '1–3.35 TB/s', color: '#60a5fa', pct: 50,
+    desc: 'Main GPU memory (HBM3/GDDR6X). Largest but slowest on-chip-relative. All host data is staged here via cudaMemcpy. The primary optimization target — most kernels are global-memory-bound.',
+    tips: 'Always access in coalesced 128-byte transactions. Use __ldg() for read-only data (routes through texture cache). Avoid non-uniform/random access patterns.',
+    example: '__global__ void kernel(float* A) {\n  int i = blockIdx.x*blockDim.x + threadIdx.x;\n  float val = A[i]; // coalesced if stride-1\n}' },
+  { name: 'Constant Memory', scope: 'Whole GPU (read-only)', size: '64 KB total, 8 KB cached/SM', latency: '1 cycle (cache hit)', bw: 'Very high (broadcast)', color: '#a78bfa', pct: 78,
+    desc: 'Read-only memory with hardware broadcast: when all threads in a warp read the same address, it\'s served in 1 cycle (1 read). Stored in DRAM but cached per-SM.',
+    tips: 'Ideal for kernel parameters, lookup tables, and transformation matrices used by all threads. Declare with __constant__. Only the host can write to it.',
+    example: '__constant__ float filter[64]; // in GPU constant mem\nhost: cudaMemcpyToSymbol(filter, h_filter, 64*4);\nkernel: float v = filter[k]; // 1 cycle if all warps\n        // read same k → broadcast' },
+  { name: 'Texture / Surface Memory', scope: 'Whole GPU (read-only)', size: 'Backed by global mem', latency: '~100 cycles (miss)', bw: 'Cached, 2D-optimized', color: '#f472b6', pct: 62,
+    desc: 'Uses dedicated hardware cache optimized for 2D spatial locality. If thread (x,y) accesses location (x+1,y) or (x,y+1), it\'s likely cached. Also provides free interpolation and boundary clamping.',
+    tips: 'Use for 2D image processing, stencil operations, and any access pattern with 2D locality. Modern GPUs often use __ldg() instead of texture objects for simpler code.',
+    example: 'cudaTextureObject_t tex;\n__global__ void kernel(cudaTextureObject_t t) {\n  float v = tex2D<float>(t, x, y); // bilinear\n}' }
+];
+
+// ======================================
+// STATE
+// ======================================
+let currentGPU = 'h100';
+let currentKernel = 'vecadd';
+let selectedBlock = 0;
+let selectedMemType = 0;
+let warpAnimInterval = null;
+
+// ======================================
+// UTILITIES
+// ======================================
+function $(id) { return document.getElementById(id); }
+function fmt(n) { return n.toLocaleString(); }
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  $('content-' + tab).classList.add('active');
+  $('tab-' + tab).classList.add('active');
+  if (tab === 'perf') drawRoofline();
+}
+
+function onGpuChange() {
+  currentGPU = $('gpuSelect').value;
+  renderAll();
+}
+function onKernelChange() {
+  currentKernel = $('kernelSelect').value;
+  renderAll();
+}
+
+function renderAll() {
+  renderOverview();
+  renderThreads();
+  renderSM();
+  renderMemory();
+  renderPerf();
+}
+
+// ======================================
+// OVERVIEW
+// ======================================
+function renderOverview() {
+  const g = GPUS[currentGPU];
+  const k = KERNELS[currentKernel];
+
+  $('heroChipCores').textContent = fmt(g.cudaCores);
+  $('heroName').textContent = g.name;
+  $('heroArch').textContent = g.arch;
+  $('heroDesc').textContent = g.desc;
+
+  $('heroStats').innerHTML = [
+    { v: g.sm, l: 'SMs' }, { v: g.coresPerSM, l: 'Cores/SM' },
+    { v: g.memory, l: 'Memory' }, { v: g.memBW, l: 'Mem BW' },
+    { v: g.fp32, l: 'FP32' }, { v: g.fp16, l: 'FP16' },
+    { v: g.l2, l: 'L2 Cache' }, { v: g.tdp, l: 'TDP' }
+  ].map(s => `<div class="stat"><div class="stat-val">${s.v}</div><div class="stat-label">${s.l}</div></div>`).join('');
+
+  // Arch diagram
+  const hier = [
+    { label: 'CPU (Host)', color: '#374151', text: 'CUDA API calls, memory mgmt, kernel launch', val: '1' },
+    { label: 'PCIe/NVLink', color: '#1e3a5f', text: 'Data transfer: cudaMemcpy, unified memory', val: '↕' },
+    { label: 'Giga Thread Engine', color: '#1a3050', text: 'Distributes blocks to SMs, tracks resources', val: '1/GPU' },
+    { label: 'Grid', color: '#0e3060', text: `${g.sm} blocks max in flight across SMs`, val: 'N blocks' },
+    { label: 'SM (×' + g.sm + ')', color: '#0a2a5e', text: `${g.coresPerSM} CUDA cores, ${g.warpSchedulers} warp schedulers`, val: `×${g.sm}` },
+    { label: 'Block', color: '#082050', text: 'Up to 1024 threads, shared SMEM, sync barrier', val: '≤32/SM' },
+    { label: 'Warp (×32 threads)', color: '#061840', text: 'SIMT unit — 32 threads execute same instr', val: '32 thds' },
+    { label: 'Thread (CUDA Core)', color: '#040f28', text: 'FP32/INT32 unit + registers', val: 'scalar' }
+  ];
+  $('archDiagram').innerHTML = hier.map((h, i) => `
+    <div class="arch-level">
+      <div class="arch-label" style="font-size:0.7rem;color:var(--text2)">${h.label}</div>
+      <div class="arch-bar-wrap">
+        <div class="arch-bar" style="background:${h.color};border:1px solid rgba(255,255,255,0.1);color:var(--text)" title="${h.text}">
+          <span style="font-size:0.72rem;color:rgba(255,255,255,0.7)">${h.text}</span>
+          <span class="arch-bar-val badge badge-cyan">${h.val}</span>
+        </div>
+      </div>
+    </div>
+    ${i < hier.length - 1 ? '<div style="text-align:center;color:var(--text3);font-size:11px;margin:-2px 0 -2px 120px">▼</div>' : ''}
+  `).join('');
+
+  // SM breakdown
+  $('smBreakdown').innerHTML = `
+    <div class="stat-grid" style="margin-bottom:12px;">
+      <div class="stat"><div class="stat-val" style="color:var(--accent)">${g.sm}</div><div class="stat-label">Streaming Multiprocessors</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent2)">${g.coresPerSM}</div><div class="stat-label">CUDA Cores / SM</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent3)">${g.warpSchedulers}</div><div class="stat-label">Warp Schedulers / SM</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--accent4)">${g.tensorCores / g.sm}</div><div class="stat-label">Tensor Cores / SM</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--warn)">${g.maxWarpsPerSM}</div><div class="stat-label">Max Warps / SM</div></div>
+      <div class="stat"><div class="stat-val" style="color:var(--green)">${g.sharedMemPerSM}</div><div class="stat-label">Shared Mem / SM</div></div>
+    </div>
+    <div class="formula">SM Throughput = ${g.coresPerSM} cores × frequency × IPC
+      <span style="margin-left:8px">Total FP32 = ${g.fp32} across all ${g.sm} SMs</span>
+    </div>`;
+
+  $('kernelCode').innerHTML = k.code;
+  $('kernelNote').innerHTML = k.note;
+}
+
+// ======================================
+// THREAD HIERARCHY
+// ======================================
+function updateHierarchy() {
+  const gx = parseInt($('gridX').value), gy = parseInt($('gridY').value);
+  const bx = parseInt($('blkX').value), by = parseInt($('blkY').value);
+  $('gridXVal').textContent = gx; $('gridYVal').textContent = gy;
+  $('blkXVal').textContent = bx; $('blkYVal').textContent = by;
+  const total = gx * gy * bx * by;
+  const warps = Math.ceil((bx * by) / 32);
+  $('totalThreadsFormula').textContent = fmt(total);
+  $('warpsPerBlockFormula').textContent = warps;
+  $('gridDimLabel').textContent = `${gx} × ${gy} blocks`;
+  $('totalBlocksBadge').textContent = `${gx * gy} blocks`;
+  renderBlocksViz(gx, gy, bx, by);
+  renderSMAlloc(gx * gy);
+}
+
+function renderBlocksViz(gx, gy, bx, by) {
+  const container = $('blocksContainer');
+  const totalBlocks = gx * gy;
+  const warpsPerBlock = Math.ceil((bx * by) / 32);
+  let html = '';
+  for (let b = 0; b < Math.min(totalBlocks, 24); b++) {
+    const brow = Math.floor(b / gx), bcol = b % gx;
+    html += `<div class="block-viz ${b === selectedBlock ? 'selected' : ''}" onclick="selectBlock(${b})" title="Block (${bcol},${brow})">
+      <div class="block-header">Block (${bcol},${brow})</div>
+      <div class="warps-container">`;
+    for (let w = 0; w < Math.min(warpsPerBlock, 8); w++) {
+      html += `<div class="warp-row">
+        <div class="warp-label">Warp ${w}</div>
+        <div class="thread-dots">`;
+      for (let t = 0; t < 32; t++) {
+        html += `<div class="thread-dot" id="td_${b}_${w}_${t}"></div>`;
+      }
+      html += `</div></div>`;
+    }
+    if (warpsPerBlock > 8) html += `<div style="font-size:0.6rem;color:var(--text3);margin-top:3px">+${warpsPerBlock-8} more warps</div>`;
+    html += `</div></div>`;
+  }
+  if (totalBlocks > 24) html += `<div style="font-size:0.75rem;color:var(--text3);align-self:center;padding:10px">+${totalBlocks-24} more blocks...</div>`;
+  container.innerHTML = html;
+}
+
+function selectBlock(b) { selectedBlock = b; updateHierarchy(); }
+
+function animateWarps() {
+  if (warpAnimInterval) { clearInterval(warpAnimInterval); warpAnimInterval = null; }
+  const gx = parseInt($('gridX').value), gy = parseInt($('gridY').value);
+  const bx = parseInt($('blkX').value), by = parseInt($('blkY').value);
+  const totalBlocks = Math.min(gx * gy, 24);
+  const warpsPerBlock = Math.min(Math.ceil((bx * by) / 32), 8);
+  let w = 0;
+  warpAnimInterval = setInterval(() => {
+    document.querySelectorAll('.thread-dot').forEach(d => d.classList.remove('active'));
+    for (let b = 0; b < totalBlocks; b++) {
+      for (let t = 0; t < 32; t++) {
+        const el = $(`td_${b}_${w}_${t}`);
+        if (el) el.classList.add('active');
+      }
+    }
+    w = (w + 1) % warpsPerBlock;
+  }, 400);
+}
+
+function renderSMAlloc(totalBlocks) {
+  const g = GPUS[currentGPU];
+  const smCount = g.sm;
+  const activeSMs = Math.min(totalBlocks, smCount);
+  let html = '';
+  for (let i = 0; i < Math.min(smCount, 80); i++) {
+    const isActive = i < activeSMs;
+    const blocksOnThisSM = isActive ? Math.ceil(totalBlocks / activeSMs) : 0;
+    html += `<div class="sm-box ${isActive ? 'busy' : ''}" title="SM ${i}${isActive ? `: ${blocksOnThisSM} block(s)` : ': idle'}">
+      <div style="font-weight:700;font-size:0.65rem">SM${i}</div>
+      ${isActive ? `<div style="font-size:0.55rem">${blocksOnThisSM}blk</div>` : '<div style="font-size:0.55rem">idle</div>'}
+    </div>`;
+  }
+  if (smCount > 80) html += `<div class="sm-box" style="color:var(--text3);font-size:0.6rem;width:auto;padding:0 8px">+${smCount-80} more</div>`;
+  $('smAllocGrid').innerHTML = html;
+  $('smAllocGrid').insertAdjacentHTML('afterend', `<div class="sm-count-label" style="margin-top:6px;font-size:0.72rem;color:var(--text2)">${activeSMs}/${smCount} SMs active for ${totalBlocks} blocks</div>`);
+}
+
+function renderThreads() {
+  updateHierarchy();
+}
+
+// ======================================
+// SM ARCHITECTURE
+// ======================================
+function renderSM() {
+  const g = GPUS[currentGPU];
+
+  $('smSpecCard').innerHTML = `
+    <div class="card-title">SM Specifications — ${g.name}</div>
+    <div class="stat-grid">
+      ${[
+        {v: g.coresPerSM, l:'CUDA Cores', c:'var(--accent)'},
+        {v: g.tensorCores/g.sm, l:'Tensor Cores', c:'var(--accent4)'},
+        {v: g.warpSchedulers, l:'Warp Schedulers', c:'var(--accent2)'},
+        {v: '65,536', l:'Registers (32-bit)', c:'var(--warn)'},
+        {v: g.sharedMemPerSM, l:'Shared Mem / L1', c:'var(--green)'},
+        {v: g.maxWarpsPerSM, l:'Max Concurrent Warps', c:'var(--accent3)'},
+        {v: g.maxBlocksPerSM, l:'Max Blocks/SM', c:'var(--accent)'},
+        {v: g.maxWarpsPerSM*32, l:'Max Threads/SM', c:'var(--text)'}
+      ].map(s => `<div class="stat"><div class="stat-val" style="color:${s.c}">${s.v}</div><div class="stat-label">${s.l}</div></div>`).join('')}
+    </div>`;
+
+  // Warp scheduler viz
+  const states = ['exec', 'ready', 'stall', 'stall', 'ready', 'idle', 'exec', 'ready',
+                  'stall', 'ready', 'idle', 'exec', 'ready', 'stall', 'ready', 'idle'];
+  const stateLabel = { exec: 'Executing', ready: 'Ready', stall: 'Mem Stall', idle: 'Idle' };
+  const stateClass = { exec: 'ws-exec', ready: 'ws-ready', stall: 'ws-stall', idle: 'ws-idle' };
+  $('warpSchedulerViz').innerHTML = Array.from({length: 16}, (_, i) => `
+    <div class="warp-sched-row">
+      <span style="color:var(--text3);width:60px;font-size:0.7rem">Warp ${i}</span>
+      <div class="warp-state ${stateClass[states[i]]}">${stateLabel[states[i]]}</div>
+      <div style="flex:1;height:4px;border-radius:2px;background:var(--bg);overflow:hidden;margin-left:8px">
+        <div style="height:100%;width:${states[i]==='exec'?'60':states[i]==='ready'?'0':states[i]==='stall'?'80':'0'}%;
+          background:${states[i]==='exec'?'var(--accent)':states[i]==='stall'?'var(--warn)':'var(--green)'};border-radius:2px;transition:width 0.3s"></div>
+      </div>
+      ${states[i] === 'stall' ? '<span style="font-size:0.62rem;color:var(--warn);margin-left:6px">↓ mem wait</span>' :
+        states[i] === 'exec' ? '<span style="font-size:0.62rem;color:var(--accent);margin-left:6px">↑ scheduled</span>' : ''}
+    </div>`).join('');
+
+  // Pipeline stages
+  const stages = [
+    { name: 'Instruction Fetch (IF)', cls: 'pipe-fetch', desc: 'Fetch next instruction from warp\'s PC' },
+    { name: 'Instruction Decode (ID)', cls: 'pipe-decode', desc: 'Decode opcode, read register operands' },
+    { name: 'Issue / Dispatch', cls: 'pipe-issue', desc: 'Issue to execution unit (FP32, INT, LSU, SFU, Tensor)' },
+    { name: 'Execute', cls: 'pipe-exec', desc: 'Perform ALU op, memory address generation, or MMA' },
+    { name: 'Write-back (WB)', cls: 'pipe-wb', desc: 'Write result to register file or cache' }
+  ];
+  $('pipelineViz').innerHTML = stages.map(s => `
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="pipeline-stage ${s.cls}" style="min-width:180px">${s.name}</div>
+      <div style="font-size:0.72rem;color:var(--text2)">${s.desc}</div>
+    </div>`).join(`<div style="color:var(--text3);font-size:11px;margin-left:20px">▼</div>`);
+
+  // Register file viz
+  let regHtml = '';
+  for (let i = 0; i < 64; i++) regHtml += `<div class="reg-cell ${i < 32 ? 'used' : ''}"></div>`;
+  $('regFileViz').innerHTML = regHtml;
+
+  // Shared memory viz
+  const smemBytes = parseInt(g.sharedMemPerSM) * 1024 || 48 * 1024;
+  const smemKB = g.sharedMemPerSM;
+  $('shmemViz').innerHTML = `
+    <div style="margin-bottom:8px;font-size:0.72rem;color:var(--text2);">SM shared memory: <strong style="color:var(--accent2)">${smemKB}</strong> (configurable L1/SMEM split)</div>
+    <div style="height:32px;background:var(--bg);border-radius:6px;overflow:hidden;display:flex;border:1px solid var(--border)">
+      <div style="width:60%;background:rgba(118,255,3,0.3);border-right:1px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600;color:var(--accent2)">Shared Memory (60%)</div>
+      <div style="width:40%;background:rgba(0,212,255,0.2);display:flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:600;color:var(--accent)">L1 Cache (40%)</div>
+    </div>
+    <div style="margin-top:6px;font-size:0.68rem;color:var(--text3)">cudaFuncSetAttribute can configure this split (16/32/64/100 KB shared mem options)</div>`;
+
+  // Tensor core viz
+  $('tensorCoreViz').innerHTML = `
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+      <span class="badge badge-purple">4th Gen (H100): FP8/FP16/BF16/TF32/INT8</span>
+      <span class="badge badge-cyan">${g.tensorCores/g.sm} Tensor Cores/SM</span>
+      <span class="badge badge-green">D = A×B + C per clock</span>
+    </div>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:200px">
+      ${Array.from({length:16},(_,i)=>`<div style="height:28px;background:rgba(192,132,252,${0.1+i*0.04});border:1px solid rgba(192,132,252,0.3);border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:var(--accent4)">TC${i}</div>`).join('')}
+    </div>
+    <div style="margin-top:8px;font-size:0.72rem;color:var(--text2)">16×16×16 MMA: 8192 FP16 MACs in one warp instruction (1 cycle)</div>`;
+}
+
+// ======================================
+// MEMORY
+// ======================================
+function renderMemory() {
+  const g = GPUS[currentGPU];
+  const pyramid = $('memPyramid');
+  const widths = [35, 45, 55, 70, 80, 90];
+  pyramid.innerHTML = MEMORY_TYPES.map((m, i) => `
+    <div class="mem-tier ${i===selectedMemType?'selected-tier':''}"
+         style="width:${widths[i]}%;background:rgba(${hexToRgb(m.color)},0.15);border:1.5px solid rgba(${hexToRgb(m.color)},0.4);color:${m.color};"
+         onclick="selectMem(${i})">
+      <div class="mem-tier-label">${m.name}</div>
+      <div class="mem-tier-stats">
+        <div class="mem-tier-stat"><div class="mem-tier-stat-val">${m.latency}</div><div class="mem-tier-stat-label">Latency</div></div>
+        <div class="mem-tier-stat"><div class="mem-tier-stat-val">${m.size}</div><div class="mem-tier-stat-label">Size</div></div>
+        <div class="mem-tier-stat"><div class="mem-tier-stat-val">${m.scope}</div><div class="mem-tier-stat-label">Scope</div></div>
+      </div>
+    </div>`).join(`<div style="color:var(--text3);font-size:11px;text-align:center">▼ Slower, Larger</div>`);
+
+  renderMemDetail(selectedMemType);
+  renderCoalViz();
+  renderTilingViz();
+  renderMemCheatSheet();
+}
+
+function hexToRgb(hex) {
+  const r = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return r ? `${parseInt(r[1],16)},${parseInt(r[2],16)},${parseInt(r[3],16)}` : '100,100,100';
+}
+
+function selectMem(i) {
+  selectedMemType = i;
+  document.querySelectorAll('.mem-tier').forEach((el,j) => {
+    el.classList.toggle('selected-tier', j === i);
+  });
+  renderMemDetail(i);
+}
+
+function renderMemDetail(i) {
+  const m = MEMORY_TYPES[i];
+  $('memDetailContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+      <div>
+        <div style="font-size:1rem;font-weight:700;color:${m.color};margin-bottom:8px">${m.name}</div>
+        <div class="stat-grid" style="margin-bottom:12px">
+          <div class="stat"><div class="stat-val" style="color:${m.color}">${m.latency}</div><div class="stat-label">Latency</div></div>
+          <div class="stat"><div class="stat-val" style="font-size:0.9rem">${m.bw}</div><div class="stat-label">Bandwidth</div></div>
+          <div class="stat"><div class="stat-val" style="font-size:0.85rem">${m.size}</div><div class="stat-label">Size</div></div>
+          <div class="stat"><div class="stat-val" style="font-size:0.7rem">${m.scope}</div><div class="stat-label">Scope</div></div>
+        </div>
+        <div style="font-size:0.82rem;color:var(--text2);line-height:1.7">${m.desc}</div>
+        <div class="note" style="margin-top:12px"><strong>Tips:</strong> ${m.tips}</div>
+      </div>
+      <div>
+        <div style="font-size:0.75rem;color:var(--text3);text-transform:uppercase;margin-bottom:8px">Code Example</div>
+        <pre style="font-size:0.75rem">${m.example}</pre>
+        <div style="margin-top:12px">
+          <div style="font-size:0.75rem;color:var(--text3);margin-bottom:6px">Relative Speed</div>
+          <div style="height:10px;background:var(--bg);border-radius:5px;overflow:hidden">
+            <div style="height:100%;width:${m.pct}%;background:${m.color};border-radius:5px;transition:width 0.5s"></div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderCoalViz() {
+  const scenarios = [
+    { label: 'Coalesced (stride-1)', cells: Array.from({length:16},(_,i)=>({i,hit:true})), good: true },
+    { label: 'Strided (stride-2)', cells: Array.from({length:16},(_,i)=>({i,hit:i%2===0})), good: false },
+    { label: 'Random access', cells: Array.from({length:16},(_,i)=>({i,hit:i<3})), good: false }
+  ];
+  $('coalViz').innerHTML = scenarios.map(s => `
+    <div class="coal-row">
+      <div class="coal-label" style="color:${s.good?'var(--green)':'var(--red)'}">${s.good?'✓':'✗'} ${s.label}</div>
+      <div class="coal-cells">
+        ${s.cells.map(c=>`<div class="coal-cell ${c.hit?'hit':'miss'}">${c.hit?'✓':'✗'}</div>`).join('')}
+        <span style="font-size:0.65rem;color:var(--text3);margin-left:6px">${s.good?'1 transaction':'8–16 transactions'}</span>
+      </div>
+    </div>`).join('');
+}
+
+function renderTilingViz() {
+  const size = 6;
+  let html = `<div style="display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap">`;
+  // Matrix A tiling
+  html += `<div><div style="font-size:0.7rem;color:var(--text3);margin-bottom:6px">Matrix A (tiles)</div><div style="display:grid;grid-template-columns:repeat(${size},1fr);gap:2px">`;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    const isTile = r < 2 && c < 2;
+    html += `<div style="width:20px;height:20px;border-radius:2px;border:1px solid var(--border);background:${isTile?'rgba(0,212,255,0.3)':'var(--bg3)'}"></div>`;
+  }
+  html += `</div></div>`;
+  html += `<div style="font-size:1.5rem;color:var(--text3);margin-top:30px">×</div>`;
+  // Matrix B
+  html += `<div><div style="font-size:0.7rem;color:var(--text3);margin-bottom:6px">Matrix B (tiles)</div><div style="display:grid;grid-template-columns:repeat(${size},1fr);gap:2px">`;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    const isTile = r < 2 && c < 2;
+    html += `<div style="width:20px;height:20px;border-radius:2px;border:1px solid var(--border);background:${isTile?'rgba(118,255,3,0.3)':'var(--bg3)'}"></div>`;
+  }
+  html += `</div></div>`;
+  html += `<div style="font-size:1.5rem;color:var(--text3);margin-top:30px">=</div>`;
+  // Result
+  html += `<div><div style="font-size:0.7rem;color:var(--text3);margin-bottom:6px">C tile (computed)</div><div style="display:grid;grid-template-columns:repeat(${size},1fr);gap:2px">`;
+  for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) {
+    const isTile = r < 2 && c < 2;
+    html += `<div style="width:20px;height:20px;border-radius:2px;border:1px solid var(--border);background:${isTile?'rgba(255,107,53,0.4)':'var(--bg3)'}"></div>`;
+  }
+  html += `</div></div>`;
+  html += `</div><div style="margin-top:8px;font-size:0.72rem;color:var(--text2)">Highlighted 2×2 = one tile loaded into shared memory. 6×6 matrix needs 9 tile iterations.</div>`;
+  $('tilingViz').innerHTML = html;
+}
+
+function renderMemCheatSheet() {
+  $('memCheatSheet').innerHTML = `
+    <div style="overflow-x:auto">
+    <table style="width:100%;border-collapse:collapse;font-size:0.78rem">
+      <thead>
+        <tr style="border-bottom:1px solid var(--border)">
+          ${['Memory','Location','Scope','R/W','Lifetime','Latency','Size','How to Use'].map(h=>`<th style="padding:8px 12px;color:var(--text3);text-align:left;font-weight:600">${h}</th>`).join('')}
+        </tr>
+      </thead>
+      <tbody>
+        ${[
+          ['Registers','On-chip','Thread','R/W','Kernel','1 cy','256KB/SM','Automatic (compiler)'],
+          ['Shared Mem','On-chip','Block','R/W','Kernel','4 cy','48–228KB','__shared__'],
+          ['L1 Cache','On-chip','SM','R-auto','Kernel','4-8 cy','16-128KB','Automatic'],
+          ['L2 Cache','On-chip','GPU','R-auto','Session','40 cy','6-72MB','Automatic'],
+          ['Global Mem','HBM/GDDR','All','R/W','App','400-800 cy','24-80GB','cudaMalloc'],
+          ['Constant','DRAM+cache','All','R-only','App','1 cy (hit)','64KB','__constant__'],
+          ['Texture','DRAM+cache','All','R-only','App','~100 cy (miss)','Global','tex2D<>()'],
+          ['Local Mem','DRAM (spill)','Thread','R/W','Kernel','400-800 cy','512KB/thd','Automatic (spill)'],
+        ].map((r,i)=>`<tr style="border-bottom:1px solid var(--border);background:${i%2?'var(--bg2)':'transparent'}">
+          ${r.map((c,j)=>`<td style="padding:8px 12px;color:${j===0?'var(--accent)':'var(--text2)'}">${c}</td>`).join('')}
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+// ======================================
+// PERFORMANCE
+// ======================================
+function renderPerf() {
+  const g = GPUS[currentGPU];
+  const k = KERNELS[currentKernel];
+  $('kernelOptName').textContent = k.name;
+
+  // Metrics
+  const metrics = [
+    { title: 'Occupancy', val: (k.perf.occupancy*100).toFixed(0)+'%', num: k.perf.occupancy, color: 'var(--accent2)', desc: 'Active warps / max warps' },
+    { title: 'Memory Utilization', val: (k.perf.memUtil*100).toFixed(0)+'%', num: k.perf.memUtil, color: 'var(--accent)', desc: 'Memory BW used vs peak' },
+    { title: 'Compute Utilization', val: (k.perf.compUtil*100).toFixed(0)+'%', num: k.perf.compUtil, color: 'var(--accent3)', desc: 'SM compute units busy %' },
+    { title: 'L2 Hit Rate', val: (k.perf.l2Hit*100).toFixed(0)+'%', num: k.perf.l2Hit, color: 'var(--accent4)', desc: 'L2 cache hit ratio' },
+    { title: 'Arith. Intensity', val: k.ai.toFixed(3)+' F/B', num: Math.min(k.ai/20,1), color: 'var(--warn)', desc: 'FLOPs per byte (higher=better)' },
+    { title: 'Bound By', val: k.ai < 1 ? 'Memory' : 'Compute', num: k.ai < 1 ? 0.9 : 0.9, color: k.ai < 1 ? 'var(--red)' : 'var(--green)', desc: 'Primary performance limiter' },
+  ];
+  $('perfMetrics').innerHTML = metrics.map(m => `
+    <div class="perf-card">
+      <div class="perf-card-title">${m.title}</div>
+      <div class="perf-val" style="color:${m.color}">${m.val}</div>
+      <div style="font-size:0.68rem;color:var(--text3);margin-top:2px">${m.desc}</div>
+      <div class="perf-bar-wrap"><div class="perf-bar" style="width:${m.num*100}%;background:${m.color}"></div></div>
+    </div>`).join('');
+
+  // Occupancy calc
+  const blockSize = 256;
+  const regsPerThread = 32;
+  const sharedPerBlock = 4096;
+  const maxByWarps = Math.floor(g.maxWarpsPerSM / Math.ceil(blockSize/32));
+  const maxByRegs = Math.floor(65536 / (regsPerThread * blockSize)) * 1;
+  const maxByShared = Math.floor(parseInt(g.sharedMemPerSM)*1024 / sharedPerBlock);
+  const maxByBlocks = g.maxBlocksPerSM;
+  const actualBlocks = Math.min(maxByWarps, maxByRegs, maxByShared, maxByBlocks);
+  const occupancy = (actualBlocks * Math.ceil(blockSize/32)) / g.maxWarpsPerSM;
+
+  $('occupancyCalc').innerHTML = `
+    <div style="font-size:0.78rem;color:var(--text2);margin-bottom:10px">For blockSize=256, ~32 regs/thread, ~4KB shared mem/block on ${g.name}:</div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      ${[
+        { label: 'Max blocks (warp limit)', val: maxByWarps, color: 'var(--accent)' },
+        { label: 'Max blocks (register limit)', val: maxByRegs, color: 'var(--warn)' },
+        { label: 'Max blocks (shared mem limit)', val: maxByShared, color: 'var(--accent2)' },
+        { label: 'Max blocks (block count limit)', val: maxByBlocks, color: 'var(--accent3)' },
+        { label: '→ Active blocks/SM (min)', val: actualBlocks, color: 'var(--text)', bold: true },
+        { label: '→ Occupancy', val: (occupancy*100).toFixed(0)+'%', color: occupancy>0.6?'var(--green)':'var(--warn)', bold: true },
+      ].map(r=>`<div style="display:flex;align-items:center;justify-content:space-between;padding:5px 10px;background:var(--bg2);border-radius:4px;font-size:0.75rem">
+        <span style="color:var(--text2)">${r.label}</span>
+        <span style="color:${r.color};font-weight:${r.bold?'700':'400'}">${r.val}</span>
+      </div>`).join('')}
+    </div>
+    <div class="formula" style="margin-top:10px">Occupancy = Active Warps / Max Warps = ${actualBlocks * Math.ceil(blockSize/32)} / ${g.maxWarpsPerSM} = ${(occupancy*100).toFixed(0)}%</div>`;
+
+  // Opt checklist
+  $('optChecklist').innerHTML = `<div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">
+    ${k.optTips.map(t=>`<div style="display:flex;align-items:flex-start;gap:8px;padding:8px 12px;background:var(--bg2);border-radius:6px;font-size:0.82rem;color:var(--text2)">
+      <span style="color:var(--accent2);font-size:14px;margin-top:1px">○</span>${t}
+    </div>`).join('')}
+  </div>`;
+
+  // Do/Don't
+  $('perfDo').innerHTML = [
+    'Use 128–512 threads per block for most kernels',
+    'Coalesce global memory accesses (stride-1)',
+    'Use shared memory to cache reused data',
+    'Use __restrict__ for non-aliased pointers',
+    'Profile with Nsight Compute before optimizing',
+    'Use async memory copies (cudaMemcpyAsync)',
+    'Prefetch data with __builtin_prefetch or L2 hints'
+  ].map(t=>`<div style="display:flex;align-items:flex-start;gap:6px;padding:2px 0"><span style="color:var(--green)">✓</span>${t}</div>`).join('');
+
+  $('perfAvoid').innerHTML = [
+    'Warp divergence (if/else based on threadIdx)',
+    'Uncoalesced/strided global memory access',
+    'Excessive shared memory bank conflicts',
+    'Too many registers per thread (spilling)',
+    'CPU-GPU synchronization inside loops',
+    'Kernel launches with very small grids',
+    'Atomic operations on heavily contended addresses'
+  ].map(t=>`<div style="display:flex;align-items:flex-start;gap:6px;padding:2px 0"><span style="color:var(--red)">✗</span>${t}</div>`).join('');
+
+  setTimeout(drawRoofline, 100);
+}
+
+function drawRoofline() {
+  const canvas = $('rooflineCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const g = GPUS[currentGPU];
+  const k = KERNELS[currentKernel];
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  const pad = { l: 60, r: 20, t: 20, b: 50 };
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+
+  // Log scale: x = arithmetic intensity (0.01 to 1000), y = GFLOPS (1 to 100000)
+  const logX = (v) => pad.l + (Math.log10(v) - (-2)) / (3 - (-2)) * pw;
+  const logY = (v) => pad.t + ph - (Math.log10(v) - 0) / (5 - 0) * ph;
+
+  // Grid
+  ctx.strokeStyle = '#1a2235'; ctx.lineWidth = 1;
+  for (let lx = -2; lx <= 3; lx++) {
+    const x = logX(Math.pow(10, lx));
+    ctx.beginPath(); ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t + ph); ctx.stroke();
+    ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(lx >= 0 ? Math.pow(10,lx) : `1/${Math.pow(10,-lx)}`, x, pad.t + ph + 16);
+  }
+  for (let ly = 0; ly <= 5; ly++) {
+    const y = logY(Math.pow(10, ly));
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l + pw, y); ctx.stroke();
+    ctx.fillStyle = '#64748b'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(ly===0?'1':ly===1?'10':ly===2?'100':ly===3?'1K':ly===4?'10K':'100K', pad.l - 6, y + 3);
+  }
+
+  // Roofline
+  const peakFP32 = parseFloat(g.fp32) * 1000; // GFLOPS
+  const memBWNum = parseFloat(g.memBW.replace(',','')) * (g.memBW.includes('TB') ? 1000 : 1); // GB/s
+  const ridgePoint = peakFP32 / memBWNum;
+
+  // Memory bandwidth slope
+  ctx.beginPath(); ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = 2;
+  ctx.moveTo(logX(0.01), logY(0.01 * memBWNum));
+  ctx.lineTo(logX(ridgePoint), logY(peakFP32));
+  ctx.stroke();
+
+  // Compute ceiling
+  ctx.beginPath(); ctx.strokeStyle = '#76ff03'; ctx.lineWidth = 2;
+  ctx.moveTo(logX(ridgePoint), logY(peakFP32));
+  ctx.lineTo(logX(1000), logY(peakFP32));
+  ctx.stroke();
+
+  // FP16 ceiling (dashed)
+  const peakFP16 = parseFloat(g.fp16) * 1000;
+  ctx.beginPath(); ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.5; ctx.setLineDash([4,4]);
+  ctx.moveTo(logX(ridgePoint/2), logY(peakFP16));
+  ctx.lineTo(logX(1000), logY(peakFP16));
+  ctx.stroke(); ctx.setLineDash([]);
+
+  // Labels
+  ctx.fillStyle = '#00d4ff'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(`Mem BW: ${g.memBW}`, logX(0.012), logY(0.02 * memBWNum));
+  ctx.fillStyle = '#76ff03'; ctx.textAlign = 'right';
+  ctx.fillText(`FP32: ${g.fp32}`, logX(900), logY(peakFP32) - 6);
+  ctx.fillStyle = '#c084fc';
+  ctx.fillText(`FP16: ${g.fp16}`, logX(900), logY(peakFP16) - 6);
+
+  // Kernel dot
+  const kernelFLOPS = k.perf.compUtil * peakFP32;
+  const kx = logX(k.ai === 0.083 ? 0.083 : k.ai);
+  const ky = logY(Math.max(1, kernelFLOPS));
+
+  ctx.beginPath(); ctx.arc(kx, ky, 7, 0, Math.PI * 2);
+  ctx.fillStyle = '#ff6b35'; ctx.fill();
+  ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+
+  ctx.fillStyle = '#ff6b35'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(k.name, kx + 10, ky + 4);
+
+  // Ridge point indicator
+  ctx.beginPath(); ctx.setLineDash([3,3]); ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1;
+  ctx.moveTo(logX(ridgePoint), pad.t); ctx.lineTo(logX(ridgePoint), pad.t + ph);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#fbbf24'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(`Ridge: ${ridgePoint.toFixed(1)} F/B`, logX(ridgePoint), pad.t + 14);
+
+  // Axes labels
+  ctx.fillStyle = '#94a3b8'; ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Arithmetic Intensity (FLOPs / Byte)', pad.l + pw/2, H - 8);
+  ctx.save(); ctx.translate(14, pad.t + ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Performance (GFLOPS)', 0, 0); ctx.restore();
+}
+
+// ======================================
+// WARP TIMELINE
+// ======================================
+const TL_CYCLES = 60;
+const TL_WARPS = 12;
+let tlCycle = 0, tlTimer = null;
+
+// Pre-generate warp state sequences
+function genWarpStates() {
+  // States: 0=idle, 1=exec, 2=stall, 3=ready, 4=diverged
+  const states = [];
+  const patterns = [
+    [1,1,1,2,2,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,1,1,1,2,2,2,3,1,1,1,1],
+    [3,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,3,1,1],
+    [2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2],
+    [1,1,4,4,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,4,4,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,2],
+    [0,3,1,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3],
+    [0,0,3,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3],
+    [0,0,0,3,1,1,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,2],
+    [0,0,0,0,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2],
+    [1,2,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2],
+    [2,2,2,3,1,1,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,2,2],
+    [3,1,1,1,2,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,2,2,2,3,1,1,1,2,2,2,2,3,1,1,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3],
+    [1,1,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,1,2,2,2,2,3,1,1,1,2,2,2,3,1,1,1,1,2,2,2,2,3,1,1,1,1,1,2,2,2,3],
+  ];
+  return patterns;
+}
+const warpStates = genWarpStates();
+
+function drawTimeline(upTo) {
+  const canvas = $('timelineCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const labelW = 60, topH = 24;
+  const cellW = (W - labelW) / TL_CYCLES;
+  const cellH = (H - topH) / TL_WARPS;
+  const stateColors = ['#1e2d45','#00d4ff','#fbbf24','#4ade80','#f87171'];
+  const stateNames = ['Idle','Executing','Mem Stall','Ready','Diverged'];
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117';
+  ctx.fillRect(0, 0, W, H);
+
+  // Cycle numbers
+  ctx.fillStyle = '#64748b'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+  for (let c = 0; c < TL_CYCLES; c += 5) {
+    ctx.fillText('T+'+c, labelW + c * cellW + cellW/2, topH - 6);
+  }
+
+  // Warp rows
+  for (let w = 0; w < TL_WARPS; w++) {
+    const y = topH + w * cellH;
+    ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 9px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText('Warp ' + w, labelW - 4, y + cellH/2 + 3);
+    for (let c = 0; c < TL_CYCLES; c++) {
+      const state = c < upTo ? warpStates[w][c] : 0;
+      const x = labelW + c * cellW;
+      ctx.fillStyle = c < upTo ? stateColors[state] : '#0d1117';
+      ctx.fillRect(x + 1, y + 1, cellW - 2, cellH - 2);
+      // Animated current cycle glow
+      if (c === upTo - 1 && upTo > 0) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.4)'; ctx.lineWidth = 1;
+        ctx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2);
+      }
+    }
+  }
+
+  // Current cycle indicator
+  if (upTo > 0 && upTo <= TL_CYCLES) {
+    const cx = labelW + (upTo - 1) * cellW;
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+    ctx.beginPath(); ctx.moveTo(cx, topH); ctx.lineTo(cx, H); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Utilization bar at bottom
+  if (upTo > 0) {
+    const execCount = warpStates.map(ws => ws[upTo-1]).filter(s => s === 1).length;
+    const util = execCount / TL_WARPS;
+    const bx = labelW, bw = W - labelW;
+    ctx.fillStyle = '#111827'; ctx.fillRect(bx, H - 14, bw, 12);
+    ctx.fillStyle = util > 0.6 ? '#4ade80' : util > 0.3 ? '#fbbf24' : '#f87171';
+    ctx.fillRect(bx, H - 14, bw * util, 12);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '9px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`SM Utilization: ${(util*100).toFixed(0)}%`, bx + 4, H - 4);
+  }
+}
+
+function startTimeline() {
+  if (tlTimer) { clearInterval(tlTimer); tlTimer = null; $('tlPlayBtn').textContent = '▶ Play'; return; }
+  if (tlCycle >= TL_CYCLES) tlCycle = 0;
+  $('tlPlayBtn').textContent = '⏸ Pause';
+  tlTimer = setInterval(() => {
+    tlCycle++;
+    drawTimeline(tlCycle);
+    if (tlCycle >= TL_CYCLES) { clearInterval(tlTimer); tlTimer = null; $('tlPlayBtn').textContent = '▶ Play'; }
+  }, 120);
+}
+function resetTimeline() {
+  if (tlTimer) { clearInterval(tlTimer); tlTimer = null; }
+  tlCycle = 0;
+  $('tlPlayBtn').textContent = '▶ Play';
+  drawTimeline(0);
+}
+
+// ======================================
+// CPU vs GPU
+// ======================================
+function renderCpuGpu() {
+  const g = GPUS[currentGPU];
+  // CPU cores viz (16 boxes)
+  $('cpuCoresViz').innerHTML = Array.from({length:16},(_,i)=>
+    `<div class="cpu-core" id="cpucore${i}">Core ${i}</div>`).join('');
+  // GPU cores grid (256 dots)
+  $('gpuCoresViz').innerHTML = Array.from({length:256},(_,i)=>
+    `<div class="gpu-core-dot" id="gpucore${i}"></div>`).join('');
+  drawAmdahl();
+}
+
+let raceTimer = null, raceCPUpct = 0, raceGPUpct = 0;
+function startRace() {
+  if (raceTimer) { clearInterval(raceTimer); raceTimer = null; }
+  raceCPUpct = 0; raceGPUpct = 0;
+  $('speedupBadge').style.display = 'none';
+  $('raceStatus').textContent = 'Racing...';
+  const g = GPUS[currentGPU];
+  const N = parseInt($('raceSizeSelect').value);
+  // GPU is roughly 50-300x faster depending on kernel (use memBW ratio)
+  const gpuSpeedup = g.memBW.includes('TB') ? parseFloat(g.memBW)*100 : parseFloat(g.memBW)*0.1;
+  const normSpeedup = Math.min(Math.max(gpuSpeedup, 30), 250);
+  let cpuMs = 0, gpuMs = 0;
+  const totalCPUMs = 2000; // animation ms for CPU to finish
+  const totalGPUMs = totalCPUMs / normSpeedup * 40;
+  const step = 30;
+  raceTimer = setInterval(() => {
+    cpuMs += step; gpuMs += step;
+    raceCPUpct = Math.min(cpuMs / totalCPUMs * 100, 100);
+    raceGPUpct = Math.min(gpuMs / totalGPUMs * 100, 100);
+    $('raceCPU').style.width = raceCPUpct + '%';
+    $('raceGPU').style.width = raceGPUpct + '%';
+    $('raceCPUTime').textContent = (cpuMs / 1000 * (N/1e6) * 0.8).toFixed(1) + ' ms';
+    $('raceGPUTime').textContent = (gpuMs / 1000 * (N/1e6) * 0.8 / normSpeedup * 40).toFixed(2) + ' ms';
+    // Animate CPU cores (one at a time)
+    const coreIdx = Math.floor(raceCPUpct / 100 * 16) % 16;
+    document.querySelectorAll('.cpu-core').forEach((c,i) => c.classList.toggle('exec', i === coreIdx));
+    // Animate GPU cores (many at once)
+    document.querySelectorAll('.gpu-core-dot').forEach((d,i) => d.classList.toggle('exec', raceGPUpct < 100 && Math.random() < 0.6));
+    if (raceCPUpct >= 100 && raceGPUpct >= 100) {
+      clearInterval(raceTimer); raceTimer = null;
+      $('raceStatus').textContent = 'Done!';
+      document.querySelectorAll('.gpu-core-dot').forEach(d => d.classList.remove('exec'));
+      document.querySelectorAll('.cpu-core').forEach(d => d.classList.remove('exec'));
+      $('speedupBadge').style.display = 'flex';
+      $('speedupNum').textContent = normSpeedup.toFixed(0) + '×';
+      $('speedupExplain').textContent = `${g.name} is ~${normSpeedup.toFixed(0)}× faster on this workload thanks to ${g.cudaCores.toLocaleString()} parallel CUDA cores vs a single CPU core running the serial loop.`;
+    }
+  }, step);
+}
+function resetRace() {
+  if (raceTimer) { clearInterval(raceTimer); raceTimer = null; }
+  $('raceCPU').style.width = '0%'; $('raceGPU').style.width = '0%';
+  $('raceCPUTime').textContent = '0 ms'; $('raceGPUTime').textContent = '0 ms';
+  $('speedupBadge').style.display = 'none'; $('raceStatus').textContent = 'Press Play to start';
+  document.querySelectorAll('.gpu-core-dot').forEach(d=>d.classList.remove('exec'));
+  document.querySelectorAll('.cpu-core').forEach(d=>d.classList.remove('exec'));
+}
+
+function drawAmdahl() {
+  const canvas = $('amdahlCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, W, H);
+  const pad = {l:36, r:10, t:10, b:36};
+  const pw = W - pad.l - pad.r, ph = H - pad.t - pad.b;
+  // Grid
+  ctx.strokeStyle = '#1a2235'; ctx.lineWidth = 1;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (i/4)*ph;
+    ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(pad.l+pw, y); ctx.stroke();
+    ctx.fillStyle = '#64748b'; ctx.font = '9px sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText([100,75,50,25,0][i]+'%', pad.l-3, y+3);
+  }
+  ctx.fillStyle = '#64748b'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('Parallel GPU Speedup (N)', pad.l + pw/2, H-2);
+  ctx.save(); ctx.translate(10, pad.t+ph/2); ctx.rotate(-Math.PI/2);
+  ctx.fillText('Overall Speedup', 0, 0); ctx.restore();
+  // Curves for different serial fractions
+  const serials = [{s:0.01,c:'#4ade80'},{s:0.05,c:'#fbbf24'},{s:0.1,c:'#f87171'},{s:0.25,c:'#f472b6'}];
+  serials.forEach(({s,c}) => {
+    ctx.beginPath(); ctx.strokeStyle = c; ctx.lineWidth = 1.5;
+    for (let n = 1; n <= 10000; n *= 1.3) {
+      const speedup = 1 / (s + (1-s)/n);
+      const x = pad.l + (Math.log10(n)/4)*pw;
+      const maxS = 1/s;
+      const y = pad.t + ph - (speedup/maxS)*ph;
+      n === 1 ? ctx.moveTo(x,y) : ctx.lineTo(x,y);
+    }
+    ctx.stroke();
+    ctx.fillStyle = c; ctx.font = '8px sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`s=${(s*100).toFixed(0)}%`, pad.l + pw - 28, pad.t + ph - (1/s/( 1/s ))*ph + 10 - serials.indexOf(serials.find(x=>x.s===s))*12);
+  });
+  // N axis labels
+  [1,10,100,1000,10000].forEach(n => {
+    const x = pad.l + (Math.log10(n)/4)*pw;
+    ctx.fillStyle = '#64748b'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(n>=1000?n/1000+'K':n+'×', x, pad.t+ph+12);
+    ctx.beginPath(); ctx.strokeStyle = '#1a2235'; ctx.lineWidth = 1;
+    ctx.moveTo(x, pad.t); ctx.lineTo(x, pad.t+ph); ctx.stroke();
+  });
+}
+
+// ======================================
+// GUIDED TOUR
+// ======================================
+const TOUR_LESSONS = [
+  {
+    num: 1, title: 'Why GPU Programming?', tag: 'Motivation', tagClass: 'badge-cyan',
+    text: `<h4>The Memory Wall &amp; Moore's Law</h4>
+CPUs have gotten faster mainly by adding caches, branch predictors, and out-of-order execution — logic that helps <em>one thread</em> go fast. But power constraints (Dennard scaling ended ~2006) mean we can't just keep raising clock speeds.<br><br>
+<h4>The GPU Answer: Thousands of Cores</h4>
+Instead of making one core 2× faster, put 10,000 simpler cores on one chip. For problems where you do <em>the same thing to millions of items</em>, this wins by a huge margin.<br><br>
+<h4>Real-World Impact</h4>
+GPT-4, AlphaFold, weather forecasting, autonomous driving — none of these exist at current scale without GPU computing. The H100 delivers <strong>79 petaFLOPS</strong> of INT8 throughput.`,
+    visual: `<div style="text-align:center"><div style="font-size:2.5rem;margin-bottom:8px">🚀</div>
+<div style="font-size:0.8rem;color:var(--text2);margin-bottom:12px">CPU vs GPU throughput growth:</div>
+<div style="display:flex;flex-direction:column;gap:6px;width:100%">
+${['CPU (single thread): 1×','CPU (all cores): 16×','GPU (H100): ~16,000×'].map((t,i)=>`
+<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem">
+<span style="width:140px;color:var(--text2)">${t.split(':')[0]}</span>
+<div style="flex:1;height:14px;background:var(--bg);border-radius:3px;overflow:hidden">
+<div style="height:100%;width:${[5,15,100][i]}%;background:${['var(--warn)','var(--accent3)','var(--accent)'][i]};border-radius:3px"></div></div>
+</div>`).join('')}
+</div></div>`,
+    insight: 'GPUs trade latency (slow per-thread) for throughput (millions of threads). The key is keeping ALL those threads busy with useful work.'
+  },
+  {
+    num: 2, title: 'CUDA Programming Model', tag: 'Basics', tagClass: 'badge-green',
+    text: `<h4>Host and Device</h4>
+CUDA splits code between the <strong style="color:var(--warn)">Host</strong> (CPU, runs normal C++) and the <strong style="color:var(--accent)">Device</strong> (GPU, runs kernels). You write the GPU function (kernel), launch it with a special syntax, and the GPU runs it across thousands of threads in parallel.<br><br>
+<h4>The Kernel</h4>
+A kernel looks like a C function but with <code>__global__</code> prefix. Every thread runs the <em>same code</em>, but each gets a unique ID to work on a different data element. This is called SPMD (Single Program, Multiple Data).<br><br>
+<h4>Launch Syntax</h4>
+<code>kernel&lt;&lt;&lt;gridDim, blockDim&gt;&gt;&gt;(args)</code> — the triple angle brackets tell the GPU how many threads to spawn.`,
+    visual: `<pre style="font-size:0.72rem;width:100%"><span class="cm">// Host code (CPU)</span>
+<span class="ty">float</span> *d_A, *d_B, *d_C;
+<span class="fn">cudaMalloc</span>(&d_A, N*<span class="kw">sizeof</span>(<span class="ty">float</span>));
+<span class="fn">cudaMemcpy</span>(d_A, h_A, N*4, H2D);
+
+<span class="cm">// Launch kernel</span>
+<span class="fn">myKernel</span>&lt;&lt;&lt;N/<span class="num">256</span>, <span class="num">256</span>&gt;&gt;&gt;(d_A,d_B,d_C,N);
+<span class="fn">cudaMemcpy</span>(h_C, d_C, N*4, D2H);
+
+<span class="cm">// Device code (GPU) — runs N times</span>
+<span class="kw">__global__</span> <span class="ty">void</span> <span class="fn">myKernel</span>(<span class="ty">float</span>* A ...) {
+  <span class="ty">int</span> i = blockIdx.x*blockDim.x+threadIdx.x;
+  C[i] = A[i] + B[i]; <span class="cm">// each thread: 1 add</span>
+}</pre>`,
+    insight: 'The golden rule: thread N works on element N. Use threadIdx.x + blockIdx.x * blockDim.x as your universal element index.'
+  },
+  {
+    num: 3, title: 'Threads, Warps &amp; Blocks', tag: 'Thread Hierarchy', tagClass: 'badge-orange',
+    text: `<h4>Thread (scalar)</h4>
+The smallest unit. Each thread has private registers and a unique ID (threadIdx.x/y/z).<br><br>
+<h4>Warp (32 threads)</h4>
+Threads are grouped into warps of exactly 32. All threads in a warp execute the <em>same instruction</em> in lockstep — this is SIMT. The warp is the GPU's scheduling atom.<br><br>
+<h4>Block (≤1024 threads)</h4>
+A group of warps that share an SM and its shared memory. Threads in the same block can synchronize via <code>__syncthreads()</code>.<br><br>
+<h4>Grid (all blocks)</h4>
+The full set of blocks for a kernel launch. The GPU distributes blocks across all SMs automatically.`,
+    visual: `<div style="width:100%">
+<div style="text-align:center;margin-bottom:8px;font-size:0.72rem;color:var(--accent)">GRID (16 blocks shown)</div>
+<div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center">
+${Array.from({length:16},(_,i)=>`
+<div style="background:rgba(0,212,255,0.08);border:1px solid rgba(0,212,255,0.25);border-radius:4px;padding:4px;width:52px">
+<div style="font-size:0.55rem;color:var(--accent);margin-bottom:3px">Block ${i}</div>
+<div style="display:flex;flex-wrap:wrap;gap:1px">
+${Array.from({length:16},()=>`<div style="width:5px;height:5px;border-radius:1px;background:rgba(255,107,53,0.5)"></div>`).join('')}
+</div>
+<div style="font-size:0.5rem;color:var(--text3);margin-top:2px">16/32 thds</div>
+</div>`).join('')}
+</div>
+<div style="text-align:center;margin-top:8px;font-size:0.7rem;color:var(--text2)">Each small square = 1 thread; 32 threads = 1 warp</div>
+</div>`,
+    insight: 'Always think in warps. If your block has 256 threads, that is 8 warps. Make sure all 32 threads in a warp do useful work — idle threads waste the warp slot.'
+  },
+  {
+    num: 4, title: 'Streaming Multiprocessors (SMs)', tag: 'Hardware', tagClass: 'badge-purple',
+    text: `<h4>The SM is the compute engine</h4>
+The GPU is divided into SMs (H100 has 132). Each SM is an independent processor that can run multiple blocks simultaneously. An SM contains CUDA cores (FP32/INT32 ALUs), a warp scheduler, tensor cores, register file, and shared memory.<br><br>
+<h4>What happens inside an SM</h4>
+The warp scheduler picks a ready warp and issues its next instruction. If a warp is waiting for memory (hundreds of cycles), it is swapped out and another ready warp runs. This "latency hiding" keeps ALUs busy.<br><br>
+<h4>Occupancy</h4>
+How many warps are resident on an SM vs the maximum? Higher occupancy gives more warps to hide latency with — but only up to the point where you run out of warps to hide behind.`,
+    visual: `<div style="width:100%;background:var(--bg2);border-radius:8px;padding:12px">
+<div style="font-size:0.7rem;color:var(--accent);margin-bottom:8px">One SM — H100 (128 CUDA cores)</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div style="background:rgba(0,212,255,0.07);border:1px solid rgba(0,212,255,0.2);border-radius:6px;padding:8px">
+<div style="font-size:0.65rem;color:var(--accent);margin-bottom:4px">Warp Schedulers (×4)</div>
+${Array.from({length:4},(_,i)=>`<div style="background:rgba(0,212,255,0.15);height:12px;border-radius:3px;margin-bottom:3px;font-size:0.55rem;color:var(--accent);padding-left:4px;line-height:12px">Sched ${i}</div>`).join('')}
+</div>
+<div style="background:rgba(118,255,3,0.07);border:1px solid rgba(118,255,3,0.2);border-radius:6px;padding:8px">
+<div style="font-size:0.65rem;color:var(--accent2);margin-bottom:4px">CUDA Cores (128)</div>
+<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:1px">
+${Array.from({length:32},()=>`<div style="height:8px;background:rgba(118,255,3,0.35);border-radius:1px"></div>`).join('')}
+</div>
+</div>
+<div style="background:rgba(255,107,53,0.07);border:1px solid rgba(255,107,53,0.2);border-radius:6px;padding:8px">
+<div style="font-size:0.65rem;color:var(--accent3);margin-bottom:4px">Register File (256KB)</div>
+<div style="display:grid;grid-template-columns:repeat(8,1fr);gap:1px">
+${Array.from({length:24},(_,i)=>`<div style="height:8px;background:rgba(255,107,53,${i<18?0.5:0.15});border-radius:1px"></div>`).join('')}
+</div>
+</div>
+<div style="background:rgba(192,132,252,0.07);border:1px solid rgba(192,132,252,0.2);border-radius:6px;padding:8px">
+<div style="font-size:0.65rem;color:var(--accent4);margin-bottom:4px">Shared Memory (228KB)</div>
+<div style="height:28px;background:rgba(192,132,252,0.2);border-radius:4px;display:flex;align-items:center;padding:0 6px;font-size:0.6rem;color:var(--accent4)">Tile cache / scratchpad</div>
+</div>
+</div>
+</div>`,
+    insight: 'An SM can run up to 64 warps at once on H100. The warp scheduler hides memory latency (~400 cycles) by keeping a pool of ready warps — this is why you want high occupancy for memory-bound kernels.'
+  },
+  {
+    num: 5, title: 'Global Memory &amp; Coalescing', tag: 'Memory', tagClass: 'badge-cyan',
+    text: `<h4>Global Memory is the main bottleneck</h4>
+HBM3 on H100 delivers 3.35 TB/s, but with 16,896 CUDA cores all trying to access it, you must be careful. The hardware merges memory requests from an entire warp (32 threads) into a single 128-byte cache-line transaction — but <em>only if threads access consecutive addresses</em>.<br><br>
+<h4>Coalescing rule</h4>
+Thread T should access element T. If thread 0 reads A[0], thread 1 reads A[1], ..., thread 31 reads A[31] — that is 1 transaction. If thread 0 reads A[0], thread 1 reads A[32]... that is 32 separate transactions.<br><br>
+<h4>Practical tip</h4>
+Always index as <code>A[blockIdx.x * blockDim.x + threadIdx.x]</code>, not the other way around.`,
+    visual: `<div style="width:100%">
+<div style="font-size:0.7rem;color:var(--green);margin-bottom:6px">✓ Coalesced — 1 memory transaction</div>
+<div style="display:flex;gap:2px;margin-bottom:10px">
+${Array.from({length:16},(_,i)=>`<div style="flex:1;height:24px;background:rgba(74,222,128,0.4);border:1px solid var(--green);border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:var(--green)">${i}</div>`).join('')}
+</div>
+<div style="font-size:0.7rem;color:var(--red);margin-bottom:6px">✗ Strided by 2 — 16 transactions</div>
+<div style="display:flex;gap:2px;margin-bottom:10px">
+${Array.from({length:16},(_,i)=>`<div style="flex:1;height:24px;background:${i%2===0?'rgba(248,113,113,0.4)':'rgba(100,116,139,0.15)'};border:1px solid ${i%2===0?'var(--red)':'var(--border)'};border-radius:2px;display:flex;align-items:center;justify-content:center;font-size:0.55rem;color:${i%2===0?'var(--red)':'var(--text3)'}">${i%2===0?i/2:'—'}</div>`).join('')}
+</div>
+<div style="font-size:0.68rem;color:var(--text3)">Green cells = elements read by warp. Each gap = wasted bandwidth.</div>
+</div>`,
+    insight: 'Non-coalesced memory access is one of the most common CUDA performance killers. Always check: does my threadIdx.x map to the fastest-varying dimension of my data?'
+  },
+  {
+    num: 6, title: 'Shared Memory &amp; Tiling', tag: 'Memory', tagClass: 'badge-green',
+    text: `<h4>Shared Memory: The Programmer's Cache</h4>
+On-chip SRAM on each SM — ~100× faster than global memory, ~32KB–228KB depending on GPU. You control it explicitly with <code>__shared__</code>. All threads in a block share it and can use it for inter-thread communication.<br><br>
+<h4>Tiling Pattern (Matrix Multiply)</h4>
+Without tiling: to compute C = A×B, each thread loads a row of A and column of B from global memory. Each element is loaded N times. With tiling: load a TILE×TILE block into shared memory, compute the partial dot product, then move to the next tile. Global loads drop by TILE×.<br><br>
+<h4>Always sync!</h4>
+<code>__syncthreads()</code> is a barrier — all threads in a block must reach it before any can proceed.`,
+    visual: `<div style="width:100%">
+<div style="display:flex;gap:8px;align-items:flex-start;justify-content:center;flex-wrap:wrap">
+<div>
+<div style="font-size:0.65rem;color:var(--text3);margin-bottom:4px">Matrix A</div>
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px">
+${Array.from({length:36},(_,i)=>`<div style="width:16px;height:16px;border-radius:2px;background:${Math.floor(i/6)<2&&i%6<2?'rgba(0,212,255,0.5)':'rgba(0,212,255,0.1)'};border:1px solid rgba(0,212,255,0.2)"></div>`).join('')}
+</div></div>
+<div style="font-size:1.2rem;color:var(--text3);margin-top:20px">×</div>
+<div>
+<div style="font-size:0.65rem;color:var(--text3);margin-bottom:4px">Matrix B</div>
+<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:2px">
+${Array.from({length:36},(_,i)=>`<div style="width:16px;height:16px;border-radius:2px;background:${Math.floor(i/6)<2&&i%6<2?'rgba(118,255,3,0.5)':'rgba(118,255,3,0.1)'};border:1px solid rgba(118,255,3,0.2)"></div>`).join('')}
+</div></div>
+<div style="font-size:1.2rem;color:var(--text3);margin-top:20px">→</div>
+<div>
+<div style="font-size:0.65rem;color:var(--text3);margin-bottom:4px">Tile in SMEM</div>
+<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:2px">
+${Array.from({length:4},()=>`<div style="width:24px;height:24px;border-radius:3px;background:rgba(192,132,252,0.4);border:2px solid var(--accent4)"></div>`).join('')}
+</div>
+<div style="font-size:0.6rem;color:var(--accent4);margin-top:4px;text-align:center">2×2 tile<br>in SMEM</div>
+</div>
+</div>
+<div style="margin-top:10px;font-size:0.7rem;color:var(--text2)">Each highlighted 2×2 block is one tile iteration. 9 iterations cover the full 6×6 matrix, reusing each tile element 2× (TILE_SIZE) before evicting from SMEM.</div>
+</div>`,
+    insight: 'The tiling pattern is THE most important CUDA optimization technique. A 32×32 tile reduces global memory traffic by 32×. Nearly every high-performance CUDA kernel uses it.'
+  },
+  {
+    num: 7, title: 'Warp Divergence', tag: 'Pitfalls', tagClass: 'badge-orange',
+    text: `<h4>SIMT and Divergence</h4>
+All 32 threads in a warp run the same instruction (SIMT). When a branch separates threads into two groups (e.g., even threads do A, odd threads do B), the GPU cannot run both paths simultaneously. It runs path A with even threads active (odd threads masked off), then runs path B with odd threads active.<br><br>
+<h4>Cost</h4>
+Worst case: 32 threads each take a unique branch → 32× serialization → 1/32 efficiency. Even-odd divergence: 2 passes → 50% efficiency.<br><br>
+<h4>How to avoid it</h4>
+Design kernels so all threads in a warp follow the same path. If branching is unavoidable, try to make branches align on warp boundaries (multiples of 32).`,
+    visual: `<div style="width:100%">
+<div style="font-size:0.72rem;color:var(--text2);margin-bottom:8px">Warp of 32 threads hits: <code>if (threadIdx.x % 2 == 0)</code></div>
+<div style="margin-bottom:8px">
+<div style="font-size:0.65rem;color:var(--warn);margin-bottom:4px">Pass 1: Even threads execute pathA (odd masked)</div>
+<div style="display:flex;gap:2px">
+${Array.from({length:16},(_,i)=>`<div style="flex:1;height:18px;border-radius:2px;background:${i%2===0?'rgba(251,191,36,0.5)':'rgba(100,116,139,0.2)'};border:1px solid ${i%2===0?'var(--warn)':'transparent'}"></div>`).join('')}
+</div></div>
+<div style="margin-bottom:8px">
+<div style="font-size:0.65rem;color:var(--red);margin-bottom:4px">Pass 2: Odd threads execute pathB (even masked)</div>
+<div style="display:flex;gap:2px">
+${Array.from({length:16},(_,i)=>`<div style="flex:1;height:18px;border-radius:2px;background:${i%2===1?'rgba(248,113,113,0.5)':'rgba(100,116,139,0.2)'};border:1px solid ${i%2===1?'var(--red)':'transparent'}"></div>`).join('')}
+</div></div>
+<div style="font-size:0.7rem;color:var(--red);margin-top:8px">Result: 2 clock cycles used, only 1 cycle of useful work per thread → 50% efficiency</div>
+<div style="font-size:0.7rem;color:var(--green);margin-top:4px">Fix: if (threadIdx.x / 32 == 0) → no divergence (entire warp takes same path)</div>
+</div>`,
+    insight: 'Warp divergence can silently kill your kernel performance. If you see low SM utilization in Nsight Compute, check for branch divergence. Predicated execution (no branch) or restructuring to warp-aligned branches are the fixes.'
+  },
+  {
+    num: 8, title: 'Putting It All Together', tag: 'Best Practices', tagClass: 'badge-purple',
+    text: `<h4>The Optimization Hierarchy</h4>
+Follow this order — fixing higher-level issues first gives bigger wins:<br><br>
+1. <strong style="color:var(--accent)">Algorithm</strong> — choose the right algorithm (tiled matmul vs naive)<br>
+2. <strong style="color:var(--accent2)">Memory access</strong> — coalesced global, shared memory tiling<br>
+3. <strong style="color:var(--accent3)">Occupancy</strong> — balance registers, shared mem, block size<br>
+4. <strong style="color:var(--accent4)">Instruction-level</strong> — use Tensor Cores, FP16, vectorized loads<br>
+5. <strong style="color:var(--warn)">Micro-optimizations</strong> — loop unrolling, __builtin prefetch<br><br>
+<h4>The Profiler is Your Friend</h4>
+Never guess — always profile with <strong>Nsight Compute</strong> (kernel-level) or <strong>Nsight Systems</strong> (timeline). The profiler tells you if you're memory-bound, compute-bound, or latency-bound.`,
+    visual: `<div style="width:100%;display:flex;flex-direction:column;gap:6px">
+${[
+  {label:'1. Maximize Memory BW', pct:92, c:'var(--accent)', tip:'Coalesce, tile, reuse'},
+  {label:'2. Maximize Occupancy', pct:75, c:'var(--accent2)', tip:'Balance resources'},
+  {label:'3. Minimize Divergence', pct:88, c:'var(--accent3)', tip:'Warp-uniform branches'},
+  {label:'4. Use Tensor Cores', pct:95, c:'var(--accent4)', tip:'cuBLAS / WMMA API'},
+  {label:'5. Overlap Compute+Mem', pct:60, c:'var(--warn)', tip:'Async streams'},
+].map(r=>`<div>
+<div style="display:flex;justify-content:space-between;font-size:0.68rem;margin-bottom:2px">
+<span style="color:${r.c}">${r.label}</span><span style="color:var(--text3)">${r.tip}</span>
+</div>
+<div style="height:12px;background:var(--bg);border-radius:3px;overflow:hidden">
+<div style="height:100%;width:${r.pct}%;background:${r.c};border-radius:3px"></div>
+</div></div>`).join('')}
+<div style="margin-top:10px;font-size:0.72rem;color:var(--text2)">Bar = typical impact on real-world kernel speedup</div>
+</div>`,
+    insight: 'Profile first, optimize second. A kernel optimized in the wrong area gives near-zero improvement. Nsight Compute\'s "roofline" view instantly shows whether you are memory-bound or compute-bound.'
+  }
+];
+
+let currentLesson = 0;
+let completedLessons = new Set();
+
+function renderTour() {
+  const dots = $('tourStepDots');
+  dots.innerHTML = TOUR_LESSONS.map((l, i) => `
+    <div class="tour-step-dot ${i===currentLesson?'current':completedLessons.has(i)?'done':''}"
+         onclick="gotoLesson(${i})" title="${l.title}">${i+1}</div>`).join('');
+
+  const l = TOUR_LESSONS[currentLesson];
+  $('tourProgressFill').style.width = ((currentLesson+1)/TOUR_LESSONS.length*100)+'%';
+  $('tourProgressLabel').textContent = `Lesson ${currentLesson+1} of ${TOUR_LESSONS.length}`;
+  $('tourCard').innerHTML = `
+    <div class="tour-lesson-num">Lesson ${l.num} of ${TOUR_LESSONS.length}</div>
+    <div class="tour-lesson-title">${l.title}</div>
+    <span class="badge ${l.tagClass} tour-lesson-tag">${l.tag}</span>
+    <div class="tour-body">
+      <div class="tour-text">${l.text}</div>
+      <div class="tour-visual">${l.visual}</div>
+    </div>
+    <div class="tour-insight">
+      <div class="tour-insight-label">💡 Key Insight</div>
+      <div class="tour-insight-text">${l.insight}</div>
+    </div>
+    <div class="tour-nav">
+      <button class="tour-btn" onclick="prevLesson()" ${currentLesson===0?'disabled':''}>← Previous</button>
+      <div style="display:flex;gap:8px">
+        ${currentLesson < TOUR_LESSONS.length-1
+          ? `<button class="tour-btn primary" onclick="nextLesson()">Next Lesson →</button>`
+          : `<button class="tour-btn primary" onclick="switchTab('quiz')">🧠 Take the Quiz!</button>`}
+      </div>
+    </div>`;
+}
+
+function nextLesson() { completedLessons.add(currentLesson); if (currentLesson < TOUR_LESSONS.length-1) { currentLesson++; renderTour(); } }
+function prevLesson() { if (currentLesson > 0) { currentLesson--; renderTour(); } }
+function gotoLesson(i) { completedLessons.add(currentLesson); currentLesson = i; renderTour(); }
+
+// ======================================
+// QUIZ
+// ======================================
+const QUIZ_QUESTIONS = [
+  { q:'How many threads are in a CUDA warp?', tag:'Thread Hierarchy', opts:['16','32','64','128'], ans:1, exp:'A warp is <strong>always 32 threads</strong> — this is a fundamental constant of NVIDIA GPU architecture. All 32 threads execute the same instruction in lockstep (SIMT).' },
+  { q:'What does SIMT stand for?', tag:'Architecture', opts:['Single Instruction Multiple Threads','Serial Instruction Multi-Threading','Single Instance Memory Transfer','System Integrated Multi-Thread'], ans:0, exp:'<strong>Single Instruction Multiple Threads</strong> — all threads in a warp execute the same instruction at the same time, but on different data elements. Unlike SIMD (vectors), each thread has its own registers and program counter.' },
+  { q:'Which memory type has the lowest latency on the GPU?', tag:'Memory', opts:['Global Memory (HBM)','L2 Cache','Shared Memory','Registers'], ans:3, exp:'<strong>Registers</strong> are zero-latency (1 cycle), physically on the SM. Shared memory is ~4 cycles. L2 is ~40 cycles. Global memory (HBM) is 400–800 cycles.' },
+  { q:'What is the maximum number of threads per CUDA block?', tag:'Thread Hierarchy', opts:['512','1024','2048','4096'], ans:1, exp:'<strong>1024 threads per block</strong> is the hardware limit on all modern NVIDIA GPUs. This equals 32 warps. Choosing 256 or 512 is common to balance occupancy and register usage.' },
+  { q:'Warp divergence occurs when...', tag:'Performance', opts:['Two warps access the same memory','Threads in the same warp take different branch paths','The GPU runs out of L2 cache','blockDim is not a multiple of 32'], ans:1, exp:'<strong>Warp divergence</strong> happens when threads within one warp execute different branches (if/else). The GPU serializes the branches — path A runs with active threads masked, then path B. This reduces throughput.' },
+  { q:'What is "occupancy" in CUDA?', tag:'Performance', opts:['Percentage of CUDA cores doing useful work','Ratio of active warps to maximum warps per SM','Amount of shared memory used per block','Number of blocks running simultaneously on the GPU'], ans:1, exp:'<strong>Occupancy = Active Warps ÷ Max Warps per SM</strong>. An SM can hold up to 64 warps on H100. If only 32 are resident, occupancy is 50%. Higher occupancy provides more warps to hide memory latency.' },
+  { q:'Which keyword declares GPU-only shared memory in CUDA?', tag:'Memory', opts:['__global__','__device__','__shared__','__register__'], ans:2, exp:'<strong>__shared__</strong> declares shared memory visible to all threads in a block. It lives on-chip in the SM. Example: <code>__shared__ float tile[32][32];</code>' },
+  { q:'What is the "Giga Thread Engine"?', tag:'Architecture', opts:['A special GPU instruction for matrix operations','The hardware unit that distributes blocks to SMs','The CUDA runtime scheduler running on CPU','A memory controller for HBM bandwidth'], ans:1, exp:'The <strong>Giga Thread Engine</strong> is the global scheduler on the GPU. It monitors SM resource availability (registers, shared memory, warp slots) and distributes kernel blocks to SMs as resources free up.' },
+  { q:'For a kernel with N=1 million elements, how many 256-thread blocks do you need?', tag:'Launch Config', opts:['3906','3907','4096','1000000'], ans:1, exp:'<strong>ceil(1,000,000 / 256) = 3907 blocks</strong>. Use the formula: <code>(N + blockDim - 1) / blockDim</code> for integer ceiling division. Always add a bounds check: <code>if (i < N)</code> in your kernel.' },
+  { q:'What is arithmetic intensity?', tag:'Performance', opts:['Total FLOPs per second of a GPU','FLOPs performed per byte of memory accessed','Ratio of FP32 to FP16 operations','Number of instructions per clock cycle'], ans:1, exp:'<strong>Arithmetic Intensity = FLOPs ÷ Bytes</strong>. A vector add has AI ≈ 0.08 (memory-bound). Tiled matrix multiply has AI ≈ 16 (near compute-bound). The Roofline model uses this to show which resource is the bottleneck.' },
+  { q:'What does __syncthreads() do?', tag:'Synchronization', opts:['Synchronizes all blocks in the grid','Flushes the L2 cache','Waits until all threads in the block reach this point','Synchronizes CPU and GPU execution'], ans:2, exp:'<strong>__syncthreads()</strong> is a block-level barrier. All threads in a block must reach this call before any can proceed past it. Essential when writing to shared memory before other threads read from it.' },
+  { q:'What is the primary benefit of memory coalescing?', tag:'Memory', opts:['Reduces register usage','Merges warp memory requests into fewer cache-line transactions','Prevents bank conflicts in shared memory','Increases occupancy'], ans:1, exp:'<strong>Coalescing</strong> lets the hardware merge all 32 warp threads\' memory accesses into a single 128-byte transaction. Non-coalesced access (strided or random) generates up to 32 separate transactions — 32× worse bandwidth utilization.' },
+  { q:'H100 has 132 SMs. If your kernel launches 264 blocks, on average how many blocks run per SM?', tag:'Architecture', opts:['1','2','3','4'], ans:1, exp:'264 blocks ÷ 132 SMs = <strong>2 blocks per SM</strong> on average. Each SM can hold up to 32 blocks (limited by resources). Multiple blocks per SM can help hide latency if resources permit.' },
+  { q:'What is a "bank conflict" in shared memory?', tag:'Memory', opts:['Two blocks writing to the same global address','Multiple threads in a warp accessing the same shared memory bank simultaneously','Overflow of shared memory allocation','Cache miss in L2 that stalls the SM'], ans:1, exp:'Shared memory is divided into 32 banks (4 bytes each). If two or more threads in a warp access the <strong>same bank</strong> (but different addresses), accesses are serialized — this is a <strong>bank conflict</strong>. Fix by padding arrays: <code>__shared__ float a[32][33]</code>.' },
+  { q:'Which tool should you use to profile individual CUDA kernel performance on NVIDIA GPUs?', tag:'Tooling', opts:['gdb','valgrind','Nsight Compute','perf'], ans:2, exp:'<strong>Nsight Compute</strong> is NVIDIA\'s kernel-level profiler. It shows memory throughput, compute utilization, occupancy, warp stall reasons, and a roofline chart. Nsight Systems is for system-wide timeline profiling.' },
+];
+
+let quizCurrent = 0, quizScoreCount = 0, quizAnswered = false;
+const quizOrder = [];
+
+function initQuiz() {
+  quizCurrent = 0; quizScoreCount = 0; quizAnswered = false;
+  quizOrder.length = 0;
+  const shuffled = [...QUIZ_QUESTIONS].sort(() => Math.random() - 0.5);
+  quizOrder.push(...shuffled);
+  $('quizResults').classList.remove('show');
+  $('quizQuestion').style.display = '';
+  renderQuizQuestion();
+}
+
+function renderQuizQuestion() {
+  const q = quizOrder[quizCurrent];
+  const total = quizOrder.length;
+  $('quizScore').textContent = quizScoreCount;
+  $('quizTotal').textContent = total;
+  $('quizQNum').textContent = `Question ${quizCurrent+1} of ${total}`;
+  $('quizProgressFill').style.width = (quizCurrent/total*100)+'%';
+  const letters = ['A','B','C','D'];
+  $('quizQuestion').innerHTML = `
+    <span class="badge badge-cyan quiz-q-tag">${q.tag}</span>
+    <div class="quiz-q-text">${q.q}</div>
+    <div class="quiz-options">
+      ${q.opts.map((o,i)=>`
+        <div class="quiz-opt" id="qopt${i}" onclick="answerQuiz(${i})">
+          <div class="quiz-opt-letter">${letters[i]}</div>${o}
+        </div>`).join('')}
+    </div>
+    <div class="quiz-explanation" id="quizExpl"></div>
+    <button class="quiz-next-btn" id="quizNextBtn" onclick="nextQuestion()">
+      ${quizCurrent < quizOrder.length-1 ? 'Next Question →' : 'See Results 🏁'}
+    </button>`;
+  quizAnswered = false;
+}
+
+function answerQuiz(idx) {
+  if (quizAnswered) return;
+  quizAnswered = true;
+  const q = quizOrder[quizCurrent];
+  const isCorrect = idx === q.ans;
+  if (isCorrect) quizScoreCount++;
+  $('quizScore').textContent = quizScoreCount;
+  document.querySelectorAll('.quiz-opt').forEach((el, i) => {
+    el.classList.add('disabled');
+    if (i === q.ans) el.classList.add('correct');
+    else if (i === idx && !isCorrect) el.classList.add('wrong');
+  });
+  $('quizExpl').innerHTML = (isCorrect ? '✅ Correct! ' : '❌ Not quite. ') + q.exp;
+  $('quizExpl').classList.add('show');
+  $('quizNextBtn').classList.add('show');
+}
+
+function nextQuestion() {
+  quizCurrent++;
+  if (quizCurrent >= quizOrder.length) {
+    showQuizResults(); return;
+  }
+  renderQuizQuestion();
+}
+
+function showQuizResults() {
+  $('quizQuestion').style.display = 'none';
+  const pct = quizScoreCount / quizOrder.length;
+  const grade = pct >= 0.9 ? '🏆 Expert' : pct >= 0.75 ? '⭐ Advanced' : pct >= 0.6 ? '📈 Intermediate' : '📚 Keep Learning';
+  const msg = pct >= 0.9 ? 'Outstanding! You really know your GPU architecture.' :
+               pct >= 0.75 ? 'Great job! A few more practice rounds and you\'ll be an expert.' :
+               pct >= 0.6 ? 'Good start! Review the Guided Tour lessons you got wrong.' :
+               'Keep studying — revisit the Guided Tour and try again!';
+  $('quizFinalScore').textContent = `${quizScoreCount} / ${quizOrder.length}`;
+  $('quizFinalScore').style.color = pct >= 0.75 ? 'var(--green)' : pct >= 0.5 ? 'var(--warn)' : 'var(--red)';
+  $('quizGrade').innerHTML = `<div style="font-size:1.4rem;margin-bottom:8px">${grade}</div>${msg}`;
+  $('quizProgressFill').style.width = '100%';
+  $('quizResults').classList.add('show');
+}
+
+// ======================================
+// REFERENCE DATA
+// ======================================
+const REF_DATA = [
+  // ── BUILT-IN VARIABLES ──────────────────────────────────────────────────
+  { name:'threadIdx.x / .y / .z', cat:'Variables', type:'var',
+    desc:'Thread index within the current block along each dimension. The most-used variable in CUDA — identifies which element this thread should process.',
+    code:'// 1D: map thread to array index\nint i = blockIdx.x * blockDim.x + threadIdx.x;\nC[i] = A[i] + B[i];\n// 2D: map thread to matrix cell\nint col = blockIdx.x * blockDim.x + threadIdx.x;\nint row = blockIdx.y * blockDim.y + threadIdx.y;',
+    tip:'<strong>Range:</strong> 0 … blockDim.x-1. Always pair with a bounds check: <code>if (i < N)</code> since the last block may have fewer active threads.' },
+
+  { name:'blockIdx.x / .y / .z', cat:'Variables', type:'var',
+    desc:'Index of the current block within the grid. Combined with threadIdx and blockDim, it produces a globally unique thread ID.',
+    code:'int globalIdx = blockIdx.x * blockDim.x + threadIdx.x;\n// For a 2D grid:\nint blockId = blockIdx.y * gridDim.x + blockIdx.x;',
+    tip:'<strong>Range:</strong> 0 … gridDim.x-1. All blocks are guaranteed to eventually run, but in no defined order — never rely on execution order between blocks.' },
+
+  { name:'blockDim.x / .y / .z', cat:'Variables', type:'var',
+    desc:'The dimensions of each block (number of threads per block in each axis). Set at kernel launch and constant for all blocks in that launch.',
+    code:'// Typical 1D: blockDim.x = 256\n// Typical 2D: blockDim.x = 16, blockDim.y = 16 (256 total)\nint stride = blockDim.x * gridDim.x; // for grid-stride loop',
+    tip:'<strong>Max:</strong> blockDim.x * blockDim.y * blockDim.z ≤ 1024. Choose multiples of 32 (warp size) to avoid wasted warp slots.' },
+
+  { name:'gridDim.x / .y / .z', cat:'Variables', type:'var',
+    desc:'The dimensions of the grid (number of blocks) in each axis. Determined at kernel launch by the <<<grid, block>>> syntax.',
+    code:'// Computing gridDim at launch:\nint gridX = (N + blockDim - 1) / blockDim; // ceiling division\nmyKernel<<<gridX, 256>>>(d_A, N);\n// Inside kernel:\nint totalThreads = gridDim.x * blockDim.x;',
+    tip:'<strong>Max:</strong> gridDim.x up to 2³¹-1 on modern GPUs (compute 3.0+). gridDim.y and .z up to 65535.' },
+
+  { name:'warpSize', cat:'Variables', type:'var',
+    desc:'A compile-time constant equal to 32 on all current NVIDIA GPUs. Represents the number of threads that execute in lockstep (SIMT width).',
+    code:'// Use instead of hard-coding 32:\nint laneId = threadIdx.x % warpSize;\nint warpId = threadIdx.x / warpSize;\n__shared__ float warpReduce[warpSize];',
+    tip:'Always 32 on NVIDIA hardware today, but using <code>warpSize</code> is future-safe and more readable than the magic number 32.' },
+
+  { name:'laneid (derived)', cat:'Variables', type:'var',
+    desc:'Not a built-in, but the standard derived variable: the thread\'s position within its warp (0–31). Essential for warp-level operations and shuffle intrinsics.',
+    code:'int laneId = threadIdx.x & 31; // fast modulo 32\nint warpId = threadIdx.x >> 5;  // fast divide by 32\n// Useful for warp-level reductions:\nfloat val = __shfl_down_sync(0xffffffff, x, 16);',
+    tip:'<strong>Tip:</strong> Use bitwise ops (& 31, >> 5) instead of % and / for warp lane/ID — compiles to a single instruction.' },
+
+  // ── QUALIFIERS ────────────────────────────────────────────────────────────
+  { name:'__global__', cat:'Qualifiers', type:'qual',
+    desc:'Declares a kernel function. Called from host (CPU), executed on device (GPU). Must return void. This is the entry point for GPU work.',
+    code:'__global__ void vecAdd(float* A, float* B, float* C, int N) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < N) C[i] = A[i] + B[i];\n}\n// Launch from host:\nvecAdd<<<gridDim, blockDim>>>(d_A, d_B, d_C, N);',
+    tip:'Cannot be called from device code (use <code>__device__</code> for that). Parameters are copied to the GPU — keep them small; pass large data via pointers.' },
+
+  { name:'__device__', cat:'Qualifiers', type:'qual',
+    desc:'Declares a device function — called and executed on the GPU only. Can be called from __global__ or other __device__ functions.',
+    code:'__device__ float sigmoid(float x) {\n    return 1.0f / (1.0f + expf(-x));\n}\n__global__ void applyActivation(float* A, int N) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < N) A[i] = sigmoid(A[i]);\n}',
+    tip:'Implicitly inlined by the compiler for small functions. For larger device functions that you want to prevent inlining, use <code>__noinline__</code>.' },
+
+  { name:'__host__', cat:'Qualifiers', type:'qual',
+    desc:'Declares a CPU-only function (default for all regular C++ functions). Explicit use is rare but can be combined with __device__ to compile for both.',
+    code:'// Compile for both CPU and GPU:\n__host__ __device__ float clamp(float v, float lo, float hi) {\n    return fminf(fmaxf(v, lo), hi);\n}\n// Called on CPU as normal and on GPU in kernels',
+    tip:'The <code>__host__ __device__</code> combo is useful for math utility functions shared between test code (CPU) and kernels (GPU).' },
+
+  { name:'__shared__', cat:'Qualifiers', type:'qual',
+    desc:'Allocates a variable in shared memory — on-chip SRAM on the SM, shared by all threads in the block. ~100× faster than global memory. Must call __syncthreads() after writing before reading.',
+    code:'__global__ void tiledMatMul(float* A, float* B, float* C, int N) {\n    __shared__ float tileA[32][32];\n    __shared__ float tileB[32][32];\n    // Load tile from global → shared\n    tileA[ty][tx] = A[row * N + t * 32 + tx];\n    __syncthreads(); // wait for all loads\n    // Compute using fast shared memory\n    for (int k = 0; k < 32; k++) sum += tileA[ty][k] * tileB[k][tx];\n    __syncthreads(); // before next tile\n}',
+    tip:'Shared memory is per-block — threads in different blocks cannot communicate through it. Pad arrays by 1 column to avoid bank conflicts: <code>__shared__ float s[32][33]</code>.' },
+
+  { name:'__constant__', cat:'Qualifiers', type:'qual',
+    desc:'Declares a variable in constant memory — 64 KB read-only GPU memory cached per SM. Free broadcast: all threads in a warp reading the same address costs 1 cycle.',
+    code:'__constant__ float gaussKernel[25]; // 5×5 filter\n// Host fills it:\ncudaMemcpyToSymbol(gaussKernel, h_kernel, 25 * sizeof(float));\n// Kernel reads it (automatic broadcast):\nfloat w = gaussKernel[k]; // all threads same k → 1 cycle',
+    tip:'Ideal for lookup tables, filter weights, transformation matrices used uniformly by all threads. Limit: 64 KB total per GPU.' },
+
+  { name:'__restrict__', cat:'Qualifiers', type:'qual',
+    desc:'Tells the compiler two pointers do not alias (point to overlapping memory). Enables aggressive load/store optimizations and better instruction scheduling.',
+    code:'__global__ void saxpy(float* __restrict__ Y,\n                     const float* __restrict__ X,\n                     float a, int N) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < N) Y[i] = a * X[i] + Y[i];\n    // Compiler can now reorder/cache loads freely\n}',
+    tip:'Use whenever input and output pointers in your kernel arguments are guaranteed not to overlap. Can give 5–30% speedup on memory-bound kernels.' },
+
+  { name:'__launch_bounds__(maxT, minB)', cat:'Qualifiers', type:'qual',
+    desc:'Hints to the compiler about expected launch configuration. maxT = max threads/block, minB = min blocks/SM. Controls register allocation to hit target occupancy.',
+    code:'// Tell compiler: max 256 threads, min 2 blocks/SM\n__launch_bounds__(256, 2)\n__global__ void myKernel(float* A, int N) {\n    // Compiler will limit registers to ensure\n    // at least 2 blocks fit simultaneously per SM\n}',
+    tip:'Use when the compiler allocates too many registers (low occupancy). Helps the compiler trade register count for occupancy. Check Nsight Compute\'s register report.' },
+
+  { name:'__forceinline__', cat:'Qualifiers', type:'qual',
+    desc:'Forces inlining of a __device__ function regardless of its size. Can reduce function call overhead and expose optimization opportunities across call boundaries.',
+    code:'__device__ __forceinline__ float fastRsqrt(float x) {\n    return rsqrtf(x); // compiler inlines directly\n}\n__global__ void normalize(float* v, int N) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < N) v[i] *= fastRsqrt(dot(v, v));\n}',
+    tip:'Use for small hot-path helpers. For recursive or very large functions, inlining can increase register pressure — profile before applying broadly.' },
+
+  // ── MEMORY FUNCTIONS ─────────────────────────────────────────────────────
+  { name:'cudaMalloc(void** ptr, size_t n)', cat:'Memory', type:'mem',
+    desc:'Allocates n bytes in device (GPU) global memory. The pointer ptr can then be passed to kernels. Returns cudaSuccess on success.',
+    code:'float* d_A;\ncudaMalloc(&d_A, N * sizeof(float));\n// Use d_A in kernels...\ncudaFree(d_A); // always free when done\n// Always check error in production:\ncudaError_t err = cudaMalloc(&d_A, size);\nif (err != cudaSuccess) fprintf(stderr, "%s\\n", cudaGetErrorString(err));',
+    tip:'GPU memory allocation is expensive — allocate once, reuse. For repeated allocations of the same size, consider a memory pool (cub::DeviceAllocator or RAPIDS rmm).' },
+
+  { name:'cudaFree(void* ptr)', cat:'Memory', type:'mem',
+    desc:'Frees device memory previously allocated by cudaMalloc. Always pair with cudaMalloc to avoid GPU memory leaks.',
+    code:'cudaFree(d_A);\ncudaFree(d_B);\ncudaFree(d_C);\n// Passing NULL is safe (no-op):\ncudaFree(nullptr);',
+    tip:'GPU memory leaks don\'t show up in CPU profilers. Always check with <code>nvidia-smi</code> or cudaMemGetInfo if memory usage seems high.' },
+
+  { name:'cudaMemcpy(dst, src, n, kind)', cat:'Memory', type:'mem',
+    desc:'Copies n bytes between host and device. kind specifies direction: cudaMemcpyHostToDevice (H2D), cudaMemcpyDeviceToHost (D2H), cudaMemcpyDeviceToDevice (D2D).',
+    code:'// Host → Device (before kernel)\ncudaMemcpy(d_A, h_A, N*sizeof(float), cudaMemcpyHostToDevice);\n// Launch kernel\nmyKernel<<<grid, block>>>(d_A, d_C, N);\n// Device → Host (after kernel)\ncudaMemcpy(h_C, d_C, N*sizeof(float), cudaMemcpyDeviceToHost);',
+    tip:'Synchronous — blocks the CPU until the copy finishes. For overlapping copy and compute, use <code>cudaMemcpyAsync</code> with CUDA streams.' },
+
+  { name:'cudaMemcpyAsync(dst, src, n, kind, stream)', cat:'Memory', type:'mem',
+    desc:'Asynchronous version of cudaMemcpy. Returns immediately; the copy runs concurrently with CPU code or other GPU work on the specified stream.',
+    code:'cudaStream_t stream;\ncudaStreamCreate(&stream);\n// Overlap copy and compute:\ncudaMemcpyAsync(d_A, h_A, size, cudaMemcpyHostToDevice, stream);\nmyKernel<<<grid, block, 0, stream>>>(d_A, d_C, N);\ncudaMemcpyAsync(h_C, d_C, size, cudaMemcpyDeviceToHost, stream);\ncudaStreamSynchronize(stream);',
+    tip:'Requires pinned (page-locked) host memory via <code>cudaMallocHost()</code> to achieve true async transfer. Regular pageable memory falls back to synchronous.' },
+
+  { name:'cudaMallocManaged(void** ptr, size_t n)', cat:'Memory', type:'mem',
+    desc:'Allocates unified memory accessible from both CPU and GPU. The CUDA runtime automatically migrates pages between host and device as needed.',
+    code:'float* data;\ncudaMallocManaged(&data, N * sizeof(float));\n// Initialize on CPU:\nfor (int i = 0; i < N; i++) data[i] = i;\n// Use directly in kernel (no explicit cudaMemcpy!):\nmyKernel<<<grid, block>>>(data, N);\ncudaDeviceSynchronize();\n// Read back on CPU:\nprintf("%f\\n", data[0]);',
+    tip:'Simpler code but may have hidden page migration cost on first access. For production performance-critical code, explicit cudaMemcpy + separate host/device buffers is usually faster.' },
+
+  { name:'cudaMemset(void* ptr, int val, size_t n)', cat:'Memory', type:'mem',
+    desc:'Sets device memory to a byte value. Commonly used to zero-initialize output buffers before a kernel runs.',
+    code:'// Zero a result buffer:\ncudaMemset(d_C, 0, N * sizeof(float));\n// Set to 0xFF (all bits set):\ncudaMemset(d_mask, 0xFF, N * sizeof(int));',
+    tip:'Sets bytes, not words — val is a byte (0–255). To set to a non-zero float, use a dedicated fill kernel or thrust::fill instead.' },
+
+  { name:'cudaMemGetInfo(free, total)', cat:'Memory', type:'mem',
+    desc:'Returns the amount of free and total device memory in bytes. Useful for runtime memory budgeting and debugging out-of-memory errors.',
+    code:'size_t freeMem, totalMem;\ncudaMemGetInfo(&freeMem, &totalMem);\nprintf("GPU memory: %.1f MB free / %.1f MB total\\n",\n    freeMem / 1e6, totalMem / 1e6);',
+    tip:'Check before allocating large buffers. A common pattern: query free memory, allocate 80% of it, leave headroom for driver and temp allocations.' },
+
+  { name:'cudaMallocHost(void** ptr, size_t n)', cat:'Memory', type:'mem',
+    desc:'Allocates pinned (page-locked) host memory. Pinned memory is not swappable by the OS, enabling DMA transfers and true async cudaMemcpyAsync.',
+    code:'float* h_A;\ncudaMallocHost(&h_A, N * sizeof(float));\n// Fill h_A...\ncudaMemcpyAsync(d_A, h_A, N*4, cudaMemcpyHostToDevice, stream);\n// Free:\ncudaFreeHost(h_A);',
+    tip:'Pinned memory is a limited resource. Over-allocating (>few GB) degrades overall system memory performance. Always pair with cudaFreeHost.' },
+
+  // ── SYNCHRONIZATION ───────────────────────────────────────────────────────
+  { name:'__syncthreads()', cat:'Synchronization', type:'sync',
+    desc:'Block-level barrier. All threads in the block must reach this call before any can proceed past it. Essential when writing shared memory before other threads read it.',
+    code:'__shared__ float tile[256];\ntile[threadIdx.x] = globalData[idx]; // write\n__syncthreads(); // ALL threads must be here\nfloat val = tile[(threadIdx.x + 1) % 256]; // safe read\n// WARNING: Never call inside a divergent branch!\n// if (cond) { __syncthreads(); } // DEADLOCK RISK',
+    tip:'<strong>Never</strong> put __syncthreads() inside a conditional branch that not all threads in the block will reach — that causes a deadlock.' },
+
+  { name:'__syncwarp(mask)', cat:'Synchronization', type:'sync',
+    desc:'Warp-level barrier. Synchronizes only the threads in the warp matching the mask. Lighter than __syncthreads(); used after warp shuffle operations.',
+    code:'// After warp-level scatter/gather:\nunsigned mask = __activemask();\n__syncwarp(mask);\n// Or sync all 32 threads:\n__syncwarp(0xffffffff);',
+    tip:'Required after any operation that one warp thread performs and another reads (e.g., warp-level reductions). Cheaper than __syncthreads() since it scopes to one warp.' },
+
+  { name:'cudaDeviceSynchronize()', cat:'Synchronization', type:'sync',
+    desc:'Blocks the CPU until all previously launched kernels and async operations on the device complete. Ensures results are ready before the CPU reads them.',
+    code:'myKernel<<<grid, block>>>(d_A, N);\ncudaDeviceSynchronize(); // wait for GPU to finish\n// Now safe to cudaMemcpy or check results:\nfloat result;\ncudaMemcpy(&result, d_out, sizeof(float), cudaMemcpyDeviceToHost);',
+    tip:'Expensive — forces a full CPU-GPU sync. Prefer cudaStreamSynchronize(stream) for finer-grained sync, or cudaMemcpy (which is implicitly synchronous) as a sync point.' },
+
+  { name:'cudaStreamSynchronize(stream)', cat:'Synchronization', type:'sync',
+    desc:'Blocks the CPU until all operations queued in the specific stream complete. Finer-grained than cudaDeviceSynchronize().',
+    code:'cudaStream_t s1, s2;\ncudaStreamCreate(&s1); cudaStreamCreate(&s2);\nkernelA<<<g,b,0,s1>>>(d_A); // stream 1\nkernelB<<<g,b,0,s2>>>(d_B); // stream 2 (concurrent)\ncudaStreamSynchronize(s1); // wait only for s1\ncudaStreamSynchronize(s2);',
+    tip:'Using multiple streams is the primary way to achieve kernel-kernel or kernel-copy concurrency on NVIDIA GPUs.' },
+
+  { name:'atomicAdd(addr, val)', cat:'Synchronization', type:'sync',
+    desc:'Atomically adds val to the value at addr and returns the old value. Thread-safe increment — no race conditions across thousands of concurrent threads.',
+    code:'__global__ void histogram(int* bins, int* data, int N) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < N) atomicAdd(&bins[data[i]], 1);\n}\n// Also: atomicMax, atomicMin, atomicCAS,\n// atomicExch, atomicAnd, atomicOr, atomicXor',
+    tip:'Global atomics are slow when many threads hit the same address (contention). Use shared memory atomics first, then one global atomic per block to reduce conflicts by blockDim× .' },
+
+  { name:'__threadfence() / __threadfence_block()', cat:'Synchronization', type:'sync',
+    desc:'Memory fence — ensures all writes before the fence are visible to other threads after the fence. __threadfence() is GPU-wide; __threadfence_block() is block-scoped.',
+    code:'// Producer thread writes data then signals:\nresult[idx] = computedValue;\n__threadfence(); // flush writes to global memory\nflag[blockIdx.x] = 1; // now safe to signal\n// Consumer thread spins on flag then reads result',
+    tip:'Needed for inter-block communication patterns (e.g., persistent kernels). For intra-block sync, __syncthreads() is sufficient and simpler.' },
+
+  // ── WARP INTRINSICS ───────────────────────────────────────────────────────
+  { name:'__shfl_sync(mask, var, srcLane)', cat:'Functions', type:'func',
+    desc:'Warp shuffle: broadcasts a register value from srcLane to all lanes in the warp. Eliminates shared memory for warp-level data exchange.',
+    code:'// Broadcast lane 0\'s value to all lanes:\nfloat val = __shfl_sync(0xffffffff, myVal, 0);\n// Rotate values left by 1:\nfloat shifted = __shfl_sync(0xffffffff, myVal,\n    (threadIdx.x + 1) % warpSize);',
+    tip:'Much faster than shared memory for intra-warp communication (no __syncthreads needed). Only available for 32-bit and 64-bit types.' },
+
+  { name:'__shfl_down_sync(mask, var, delta)', cat:'Functions', type:'func',
+    desc:'Warp shuffle down: lane i receives the value from lane i+delta. Classic building block for warp-level parallel reduction in O(log32) steps.',
+    code:'// Warp-level sum reduction in 5 steps:\nfloat sum = val;\nfor (int d = warpSize/2; d > 0; d >>= 1)\n    sum += __shfl_down_sync(0xffffffff, sum, d);\n// Lane 0 now holds the sum of all 32 lanes',
+    tip:'The standard idiom for warp reductions. 5 shuffle instructions replace 32 reads/writes to shared memory, and run in ~5 cycles vs ~30 for the shared mem version.' },
+
+  { name:'__ballot_sync(mask, predicate)', cat:'Functions', type:'func',
+    desc:'Returns a 32-bit mask where bit i is set if thread i\'s predicate is true. Lets the warp collectively vote on a condition.',
+    code:'// Count threads satisfying condition:\nunsigned ballot = __ballot_sync(0xffffffff, val > threshold);\nint count = __popc(ballot); // popcount = # true threads\n// Check if all threads satisfy:\nbool allTrue = (ballot == 0xffffffff);',
+    tip:'More efficient than storing predicates to shared memory and summing. __popc() (population count) is a single GPU instruction.' },
+
+  { name:'__activemask()', cat:'Functions', type:'func',
+    desc:'Returns a bitmask of which threads in the current warp are currently active (not diverged or exited). Use this as the mask for shuffle/vote operations in divergent code.',
+    code:'// Safe mask for divergent warp:\nunsigned mask = __activemask();\n// Now use mask in shuffle:\nfloat val = __shfl_down_sync(mask, myVal, 16);',
+    tip:'Always use __activemask() or a pre-computed mask rather than 0xffffffff in code paths that may have diverged threads, to avoid undefined behavior.' },
+
+  // ── MATH / INTRINSICS ─────────────────────────────────────────────────────
+  { name:'__ldg(ptr)', cat:'Functions', type:'func',
+    desc:'Load through the read-only texture/L1 cache (Load Global). For data that is read-only within a kernel, routes through a separate cache path for better throughput.',
+    code:'__global__ void kernel(const float* __restrict__ A, float* C, int N) {\n    int i = blockIdx.x * blockDim.x + threadIdx.x;\n    if (i < N) {\n        float val = __ldg(&A[i]); // cached read-only load\n        C[i] = val * 2.0f;\n    }\n}',
+    tip:'On Kepler+ GPUs, the compiler automatically uses __ldg for const __restrict__ pointers. Explicit __ldg is mainly needed for older code or complex aliasing cases.' },
+
+  { name:'__fmaf_rn(a, b, c)', cat:'Functions', type:'func',
+    desc:'Fused Multiply-Add: computes a*b+c in a single instruction with one rounding step. Faster and more numerically accurate than separate multiply + add.',
+    code:'// Single FMA: 1 instruction, 2 FLOPs, 1 rounding\nfloat result = __fmaf_rn(a, b, c); // = a*b + c\n// vs. float result = a * b + c; // may be 2 instr\n// Used automatically in inner product loops:\nsum = __fmaf_rn(A[k], B[k], sum);',
+    tip:'Modern GPU compilers (nvcc) automatically generate FMA instructions for a*b+c expressions. Use explicitly when you need to guarantee FMA contraction.' },
+
+  { name:'rsqrtf(x) / __fsqrt_rn(x)', cat:'Functions', type:'func',
+    desc:'Fast reciprocal square root (1/√x) and square root. GPU has dedicated SFU (Special Function Unit) for these — much faster than software implementations.',
+    code:'// Normalize a 3D vector:\nfloat len2 = x*x + y*y + z*z;\nfloat invLen = rsqrtf(len2); // 1/sqrt, hardware SFU\nx *= invLen; y *= invLen; z *= invLen;\n// Also fast: sinf, cosf, expf, logf, __powf',
+    tip:'rsqrtf is ~4× faster than 1.0f/sqrtf(x). For maximum speed use __frsqrt_rn() (approximate). GPU SFUs handle transcendentals in 4 cycles vs 20+ for software.' },
+
+  // ── STREAMS & EVENTS ─────────────────────────────────────────────────────
+  { name:'cudaStream_t', cat:'Functions', type:'func',
+    desc:'A CUDA stream is a sequence of operations (kernels, memcpies) that execute in order on the GPU. Operations in different streams can run concurrently.',
+    code:'cudaStream_t s1, s2;\ncudaStreamCreate(&s1);\ncudaStreamCreate(&s2);\n// Both kernels run concurrently if hardware permits:\nkernelA<<<g, b, 0, s1>>>(d_A);\nkernelB<<<g, b, 0, s2>>>(d_B);\ncudaStreamSynchronize(s1);\ncudaStreamSynchronize(s2);\ncudaStreamDestroy(s1);',
+    tip:'The default stream (stream 0) serializes with all other streams. Create non-default streams for concurrency. Compute capability 3.5+ supports Hyper-Q (up to 32 concurrent kernels).' },
+
+  { name:'cudaEvent_t', cat:'Functions', type:'func',
+    desc:'A CUDA event is a timestamp marker inserted into a stream. Used for precise GPU timing and stream synchronization across streams.',
+    code:'cudaEvent_t start, stop;\ncudaEventCreate(&start);\ncudaEventCreate(&stop);\ncudaEventRecord(start, 0);\nmyKernel<<<grid, block>>>(d_A, N);\ncudaEventRecord(stop, 0);\ncudaEventSynchronize(stop);\nfloat ms;\ncudaEventElapsedTime(&ms, start, stop);\nprintf("Kernel: %.3f ms\\n", ms);',
+    tip:'The only reliable way to time GPU kernels — CPU timers measure scheduling overhead too. cudaEventElapsedTime gives true GPU execution time in milliseconds.' },
+
+  // ── ERROR HANDLING ────────────────────────────────────────────────────────
+  { name:'cudaGetLastError()', cat:'Functions', type:'func',
+    desc:'Returns (and resets) the last error from a CUDA runtime call or kernel launch. Essential for debugging — kernel launch errors are otherwise silent.',
+    code:'myKernel<<<grid, block>>>(d_A, N);\ncudaError_t err = cudaGetLastError();\nif (err != cudaSuccess)\n    fprintf(stderr, "Kernel error: %s\\n",\n        cudaGetErrorString(err));\n// Or use a macro:\n#define CUDA_CHECK(x) do { cudaError_t e = (x); \\\n  if (e) { fprintf(stderr, "CUDA err %s:%d: %s\\n",\n  __FILE__, __LINE__, cudaGetErrorString(e)); exit(1); } } while(0)',
+    tip:'Always check after kernel launches — bad grid/block dims, out-of-bounds access, or launch config errors only show up here. A CUDA_CHECK macro makes this painless.' },
+
+  { name:'cudaGetDeviceProperties(prop, device)', cat:'Functions', type:'func',
+    desc:'Fills a cudaDeviceProp struct with detailed hardware information: SM count, memory, compute capability, warp size, max threads, etc.',
+    code:'cudaDeviceProp prop;\ncudaGetDeviceProperties(&prop, 0); // device 0\nprintf("GPU: %s\\n", prop.name);\nprintf("SMs: %d, Cores/SM: %d\\n",\n    prop.multiProcessorCount,\n    128); // look up by compute capability\nprintf("Shared mem/SM: %zu KB\\n",\n    prop.sharedMemPerMultiprocessor / 1024);\nprintf("Compute: %d.%d\\n",\n    prop.major, prop.minor);',
+    tip:'Use at runtime to adapt kernel parameters to the detected GPU instead of hardcoding. Key fields: maxThreadsPerBlock, warpSize, multiProcessorCount, totalGlobalMem.' },
+
+  // ── COMMON PATTERNS ───────────────────────────────────────────────────────
+  { name:'Grid-Stride Loop', cat:'Patterns', type:'pat',
+    desc:'A robust pattern that handles any problem size N regardless of grid dimensions. Each thread processes multiple elements, stepping by the total number of threads.',
+    code:'__global__ void gridStrideLoop(float* A, float* B, int N) {\n    // Total threads in grid:\n    int stride = blockDim.x * gridDim.x;\n    // Each thread starts at its global ID and steps\n    for (int i = blockIdx.x * blockDim.x + threadIdx.x;\n             i < N;\n             i += stride) {\n        B[i] = A[i] * 2.0f;\n    }\n}',
+    tip:'Preferred over one-thread-per-element for large N: you can launch a fixed grid (e.g., 256 blocks × 256 threads) regardless of N, avoiding 32-bit overflow in gridDim.' },
+
+  { name:'Tiled Shared Memory', cat:'Patterns', type:'pat',
+    desc:'Load a tile of data from global memory into shared memory, compute on it, repeat. Reduces global memory transactions by TILE_SIZE× for operations with data reuse.',
+    code:'#define TILE 32\n__global__ void tiledKernel(float* A, float* B, float* C, int N) {\n    __shared__ float sA[TILE][TILE], sB[TILE][TILE];\n    int row = blockIdx.y * TILE + threadIdx.y;\n    int col = blockIdx.x * TILE + threadIdx.x;\n    float acc = 0;\n    for (int t = 0; t < N/TILE; t++) {\n        sA[ty][tx] = A[row*N + t*TILE + tx];\n        sB[ty][tx] = B[(t*TILE+ty)*N + col];\n        __syncthreads();\n        for (int k = 0; k < TILE; k++) acc += sA[ty][k] * sB[k][tx];\n        __syncthreads();\n    }\n    C[row*N+col] = acc;\n}',
+    tip:'The most important CUDA optimization pattern. Reduces global memory reads by TILE× (32× for TILE=32). Used in virtually every high-performance CUDA library.' },
+
+  { name:'Warp Reduction', cat:'Patterns', type:'pat',
+    desc:'Sum (or min/max) all 32 values in a warp using shuffle-down in O(log 32) = 5 steps, with no shared memory needed.',
+    code:'__device__ float warpReduceSum(float val) {\n    for (int d = warpSize/2; d > 0; d >>= 1)\n        val += __shfl_down_sync(0xffffffff, val, d);\n    return val; // Lane 0 holds total sum\n}\n// Use in a block reduction:\nfloat warpSum = warpReduceSum(myVal);\nif (threadIdx.x % 32 == 0) // lane 0 of each warp\n    shared[threadIdx.x / 32] = warpSum;\n__syncthreads();\n// Lane 0 of block: reduce warp sums\nif (threadIdx.x < numWarps) blockSum = warpReduceSum(shared[threadIdx.x]);',
+    tip:'Faster than shared memory reduction for warp-level work. Combine with one pass of shared-memory reduction to reduce an entire block.' },
+
+  { name:'Double Buffering', cat:'Patterns', type:'pat',
+    desc:'Use two shared memory buffers, alternating between them, to overlap loading the next tile while computing on the current one (software pipelining).',
+    code:'__shared__ float buf[2][TILE][TILE]; // two buffers\nint cur = 0;\n// Preload first tile\nbuf[cur][ty][tx] = global[tile0_offset];\n__syncthreads();\nfor (int t = 1; t < numTiles; t++) {\n    // Asynchronously load next tile into buf[1-cur]\n    buf[1-cur][ty][tx] = global[tileT_offset];\n    // Compute on buf[cur] while loading\n    compute(buf[cur]);\n    __syncthreads();\n    cur = 1 - cur; // flip buffers\n}',
+    tip:'On Ampere/Hopper, use cuda::memcpy_async + cuda::pipeline for hardware-accelerated async global→shared loads, which is more efficient than this software approach.' },
+
+  { name:'Cooperative Groups', cat:'Patterns', type:'pat',
+    desc:'A flexible synchronization API that lets you create groups at warp, block, grid, or multi-grid scope and perform collective operations on them.',
+    code:'#include <cooperative_groups.h>\nnamespace cg = cooperative_groups;\n__global__ void cgExample(float* data) {\n    auto block = cg::this_thread_block();\n    auto warp  = cg::tiled_partition<32>(block);\n    float val = data[block.thread_rank()];\n    // Warp-level reduce:\n    val = cg::reduce(warp, val, cg::plus<float>());\n    block.sync(); // equivalent to __syncthreads()\n}',
+    tip:'Cooperative Groups is the modern, composable alternative to raw __syncthreads() and warp intrinsics. Preferred in new CUDA code for readability and correctness.' },
+
+  // ── GLOSSARY ──────────────────────────────────────────────────────────────
+  { name:'SM — Streaming Multiprocessor', cat:'Glossary', type:'term',
+    desc:'The fundamental compute unit of an NVIDIA GPU. Contains CUDA cores, tensor cores, warp schedulers, a register file, and shared memory. H100 has 132 SMs; each SM runs thousands of threads concurrently.',
+    code:'// Compute occupancy: how many warps active per SM?\nint maxWarpsPerSM = 64; // H100\nint activeWarps   = min(maxByWarps, min(maxByRegs, maxBySmem));\nfloat occupancy   = (float)activeWarps / maxWarpsPerSM;',
+    tip:'Think of each SM as a mini-GPU. The overall GPU performance is SM_count × per_SM_throughput. Maximizing occupancy per SM is key to hiding latency.' },
+
+  { name:'Warp', cat:'Glossary', type:'term',
+    desc:'A group of exactly 32 threads that execute together in lockstep (SIMT). The GPU\'s fundamental scheduling unit. All 32 threads execute the same instruction each clock cycle, on different data.',
+    code:'// Each warp executes one instruction at a time\n// Thread IDs in a warp: threadIdx.x = 0..31 (same warpId)\nint warpId  = threadIdx.x / 32; // which warp in block\nint laneId  = threadIdx.x % 32; // position within warp',
+    tip:'All GPU performance advice ultimately comes back to warps: fill warps (avoid idle threads), don\'t diverge warps, coalesce warp memory accesses.' },
+
+  { name:'Occupancy', cat:'Glossary', type:'term',
+    desc:'The ratio of active warps to the maximum number of warps an SM can hold. Higher occupancy provides more warps to hide memory latency. Limited by registers, shared memory, and block count per SM.',
+    code:'// Three limiters (H100 SM: 64 warps, 65536 regs, 228KB smem, 32 blocks)\nint maxByWarps = maxWarpsPerSM / warpsPerBlock;\nint maxByRegs  = 65536 / (regsPerThread * threadsPerBlock);\nint maxBySmem  = sharedMemPerSM / smemPerBlock;\nint maxByBlk   = maxBlocksPerSM;\nint activeBlks = min({maxByWarps, maxByRegs, maxBySmem, maxByBlk});\nfloat occupancy = (activeBlks * warpsPerBlock) / (float)maxWarpsPerSM;',
+    tip:'NVIDIA\'s Occupancy Calculator (in Nsight Compute or as an Excel sheet) computes this automatically. Aim for ≥50% occupancy; beyond 75%, returns diminish.' },
+
+  { name:'Warp Divergence', cat:'Glossary', type:'term',
+    desc:'When threads within the same warp take different code paths (if/else, switch), the GPU serializes both paths — threads inactive on each pass are masked. Worst case: 32× slowdown.',
+    code:'// BAD: diverges even threads vs odd threads within a warp\nif (threadIdx.x % 2 == 0) doA(); else doB(); // 2 passes\n\n// GOOD: divergence aligned to warp boundary\nif (threadIdx.x / 32 == 0) doA(); else doB(); // 1 pass each warp\n\n// GOOD: predicated (compiler eliminates branch)\nfloat val = (cond) ? a : b; // no branching instruction',
+    tip:'Use Nsight Compute\'s "Branch Efficiency" metric to detect divergence. Values below 80% usually indicate a fixable divergence problem.' },
+
+  { name:'Arithmetic Intensity', cat:'Glossary', type:'term',
+    desc:'FLOPs performed per byte of data read/written from memory. The key metric for the Roofline model. Low AI = memory-bound; high AI = compute-bound.',
+    code:'// Vector add: C[i] = A[i] + B[i]\n// FLOPs: 1 (one addition per element)\n// Bytes: 12 (read A, read B, write C = 3×4 bytes)\n// AI = 1/12 ≈ 0.083 FLOP/byte → memory-bound\n\n// Tiled matmul (tile=32): 2*N FLOPs, 2*N/32 bytes\n// AI = 32 → approaching compute-bound',
+    tip:'Ridge point = peak_FLOPS / memory_bandwidth. For H100: 67 TFLOPS / 3350 GB/s ≈ 20 FLOP/byte. Kernels with AI > 20 are compute-bound on H100.' },
+
+  { name:'Memory Coalescing', cat:'Glossary', type:'term',
+    desc:'When all 32 threads in a warp access consecutive memory addresses, the GPU combines them into a single 128-byte transaction. Non-coalesced access (strided, random) generates up to 32× more transactions.',
+    code:'// COALESCED: thread i accesses element i\nA[blockIdx.x * blockDim.x + threadIdx.x]\n// One 128-byte transaction for the whole warp\n\n// UN-COALESCED: thread i accesses row i (column-major)\nA[threadIdx.x * N + blockIdx.x]\n// 32 separate cache-line loads!',
+    tip:'The #1 most impactful GPU optimization for memory-bound kernels. Always make threadIdx.x vary along the contiguous (fastest-varying) dimension of your data.' },
+
+  { name:'Shared Memory Bank Conflict', cat:'Glossary', type:'term',
+    desc:'Shared memory is divided into 32 banks (4 bytes each). If two or more threads in a warp access the same bank simultaneously (but different addresses), the accesses are serialized — reducing throughput.',
+    code:'// CONFLICT: all threads access stride-32 elements\n__shared__ float s[32][32];\nfloat val = s[threadIdx.y][threadIdx.x]; // OK, no conflict\nfloat val2 = s[threadIdx.x][threadIdx.y]; // transpose → conflict!\n\n// FIX: pad by 1 column to shift bank addresses\n__shared__ float s[32][33]; // extra column breaks alignment\nfloat val = s[threadIdx.x][threadIdx.y]; // now conflict-free',
+    tip:'The padding trick (+1 column) is the classic fix. Nsight Compute\'s "Shared Memory Bank Conflicts" counter shows exactly how bad the problem is.' },
+
+  { name:'Compute Capability', cat:'Glossary', type:'term',
+    desc:'A version number (major.minor) identifying a GPU\'s feature set. Determines available instruction types, warp size, max threads/block, tensor core generations, etc.',
+    code:'// Common compute capabilities:\n// 7.0  → Volta  (V100) — 1st gen Tensor Cores\n// 8.0  → Ampere (A100) — 3rd gen Tensor Cores, TF32\n// 8.6  → Ampere (RTX 3090) — consumer Ampere\n// 8.9  → Ada   (RTX 4090) — 4th gen Tensor Cores, FP8\n// 9.0  → Hopper (H100) — FP8, NVLink 4\n// Compile for specific CC:\n// nvcc -arch=sm_90 kernel.cu',
+    tip:'Always compile with -arch=sm_XX matching your target GPU. Using -gencode allows shipping a single binary that runs on multiple GPU generations.' },
+
+  { name:'PTX — Parallel Thread Execution', cat:'Glossary', type:'term',
+    desc:'NVIDIA\'s GPU virtual ISA (intermediate assembly). nvcc compiles CUDA C++ → PTX → SASS (actual machine code). PTX is portable across GPU generations; SASS is hardware-specific.',
+    code:'// View PTX for your kernel:\n// nvcc -ptx kernel.cu -o kernel.ptx\n// Or disassemble binary:\n// cuobjdump --dump-ptx mybin\n\n// Example PTX instruction:\n// ld.global.f32 %f1, [%rd1]; // load float from global mem\n// fma.rn.f32 %f2, %f3, %f4, %f1; // FMA',
+    tip:'Inspecting PTX helps verify the compiler is generating FMAs, vectorized loads, and the instructions you expect. High register count in PTX → potential occupancy issue.' },
+
+  { name:'Tensor Core', cat:'Glossary', type:'term',
+    desc:'Specialized matrix multiply units inside each SM. Perform D=A×B+C on small matrix tiles (16×16×16 for FP16) in a single warp instruction. 10–30× faster than CUDA cores for matrix ops.',
+    code:'// Via WMMA API (low level):\n#include <mma.h>\nusing namespace nvcuda::wmma;\nfragment<matrix_a, 16,16,16, half, row_major> a_frag;\nfragment<accumulator, 16,16,16, float> c_frag;\nfill_fragment(c_frag, 0.0f);\nload_matrix_sync(a_frag, a_ptr, 16);\nmma_sync(c_frag, a_frag, b_frag, c_frag);\n// High level: use cuBLAS — it calls Tensor Cores automatically',
+    tip:'H100 4th-gen Tensor Cores support FP8 (for inference) and deliver 3958 TOPS INT8. Use cuBLAS/cuDNN for automatic Tensor Core use; WMMA only for custom kernels.' },
+
+  { name:'HBM — High Bandwidth Memory', cat:'Glossary', type:'term',
+    desc:'Stacked DRAM directly on the GPU package (connected via silicon interposer). Much higher bandwidth than GDDR6X (3.35 TB/s on H100 vs 1 TB/s on RTX 4090). Used in data-center GPUs.',
+    code:'// Bandwidth determines memory-bound kernel speed:\n// H100 HBM3:   3350 GB/s\n// A100 HBM2e:  2000 GB/s\n// RTX 4090 GDDR6X: 1008 GB/s\n// RTX 3090 GDDR6X:  936 GB/s\n\n// Time to copy 10 GB:\n// H100: 10000/3350 ≈ 3 ms\n// RTX3090: 10000/936 ≈ 10.7 ms',
+    tip:'HBM is the reason H100 is 3.3× faster than RTX 4090 for memory-bound workloads. Consumer GPUs save cost/power with GDDR6X, sacrificing bandwidth.' },
+
+  { name:'Latency Hiding', cat:'Glossary', type:'term',
+    desc:'The GPU\'s technique for tolerating memory latency (400–800 cycles). The warp scheduler switches to a different ready warp while the current warp waits for memory. Requires enough resident warps (occupancy).',
+    code:'// To fully hide 400-cycle memory latency at 1 IPC:\n// Need 400 warps — more than any SM has!\n// In practice, 32–48 warps (~50–75% occupancy)\n// hides most latency via pipelining.\n\n// Rule of thumb: if SM is stalling on memory,\n// increase occupancy (smaller blocks, fewer regs/thread)',
+    tip:'Unlike CPUs (which hide latency with out-of-order execution and big caches), GPUs hide it with massive thread-level parallelism. This is why occupancy matters.' },
+
+  { name:'NVLink', cat:'Glossary', type:'term',
+    desc:'NVIDIA\'s high-speed GPU-to-GPU interconnect. Enables direct GPU memory access and higher bandwidth than PCIe for multi-GPU systems. H100 uses NVLink 4.0 at 900 GB/s total.',
+    code:'// Check NVLink connections:\n// nvidia-smi topo -m\n// Access peer GPU memory:\ncudaDeviceEnablePeerAccess(1, 0); // GPU 0 → GPU 1\nfloat* d_remotePtr; // pointer on GPU 1\ncudaMemcpyPeer(d_local, 0, d_remotePtr, 1, size);',
+    tip:'NVLink is ~7× faster than PCIe 4.0 for GPU-GPU transfers. Critical for large model training that spans multiple GPUs (e.g., all-reduce in data-parallel training).' },
+
+  { name:'Stream Multiprocessor — Warp Scheduler', cat:'Glossary', type:'term',
+    desc:'Hardware unit inside each SM that selects which warp to issue instructions from each clock cycle. Modern SMs have 4 warp schedulers, each issuing 1 instruction/cycle, for up to 4 warps/cycle.',
+    code:'// Each SM (H100): 4 warp schedulers × 2 issue slots\n// = up to 4 warp instructions issued per clock\n// If all warps stall: scheduler finds no ready warp\n//   → SM utilization drops (visible in Nsight as\n//     "No Eligible Warp" stall reason)\n// Solution: increase occupancy or reduce stall causes',
+    tip:'The "Warp State Statistics" section in Nsight Compute breaks down exactly why warps are stalling: memory wait, branch, synchronization, etc.' },
+
+  { name:'CUDA Streams', cat:'Glossary', type:'term',
+    desc:'A sequence of CUDA operations (kernels, copies) that execute in order. Operations in different streams may execute concurrently if hardware resources permit. Default stream serializes all ops.',
+    code:'// 3-stream pipeline: copy A, compute, copy result\ncudaStream_t s[3];\nfor (int i = 0; i < 3; i++) cudaStreamCreate(&s[i]);\nfor (int chunk = 0; chunk < N/CHUNK; chunk++) {\n    cudaMemcpyAsync(d_in[chunk%2], h_in+chunk*CHUNK,\n        CHUNK*4, H2D, s[0]);\n    kernel<<<g,b,0,s[1]>>>(d_in[(chunk-1)%2], d_out[(chunk-1)%2]);\n    cudaMemcpyAsync(h_out+(chunk-2)*CHUNK, d_out[(chunk-2)%2],\n        CHUNK*4, D2H, s[2]);\n}',
+    tip:'Multi-stream programming is the key technique to overlap PCIe data transfer with kernel execution, hiding transfer overhead for large workloads.' },
+
+  { name:'FLOPS vs FLOP/s', cat:'Glossary', type:'term',
+    desc:'FLOP = one floating-point operation (add, multiply, FMA counts as 2). FLOP/s = FLOPs per second (throughput). GPU specs cite peak TFLOP/s — theoretical max with perfect utilization.',
+    code:'// H100 FP32 peak: 67 TFLOP/s\n// H100 FP16 TensorCore: 1979 TFLOP/s\n// A single FMA = 2 FLOPs (1 multiply + 1 add)\n// 128 cores × 2 FLOPs × 1.8 GHz × 132 SMs\n//   = 67 TFLOP/s FP32\n// Actual achieved FLOPS measured by Nsight:\n// achieved = executed_instructions × 2 / time',
+    tip:'Rarely achieve 100% of peak. Memory-bound kernels may hit only 5–10%. cuBLAS matrix multiply routinely achieves 80–95% of peak Tensor Core FLOPS.' },
+
+  { name:'Compute Bound vs Memory Bound', cat:'Glossary', type:'term',
+    desc:'A kernel is compute-bound if ALUs are the bottleneck (memory delivers data fast enough). Memory-bound if memory bandwidth is the bottleneck. Roofline model shows which you are.',
+    code:'// Check with Nsight Compute:\n// - Memory Throughput near 100% → memory bound\n// - SM Active Cycles high, stalls low → compute bound\n// - Both low → latency bound (occupancy issue)\n\n// AI threshold for H100 FP32:\n// ridge_point = 67 TFLOPS / 3.35 TB/s = 20 FLOP/byte\n// AI < 20 → memory bound on H100\n// AI > 20 → compute bound',
+    tip:'vecAdd is memory-bound (AI≈0.08). Matrix multiply with tiling is compute-bound (AI≈16+). Optimizing in the wrong direction gives negligible gains.' },
+
+  { name:'MIG — Multi-Instance GPU', cat:'Glossary', type:'term',
+    desc:'An A100/H100 feature that partitions one physical GPU into up to 7 isolated GPU instances (MIG instances), each with their own memory, cache, and SM slices. Enables safe multi-tenancy.',
+    code:'// Enable MIG mode (requires root):\n// nvidia-smi -i 0 -mig 1\n// Create GPU instances:\n// nvidia-smi mig -cgi 9,9,9,9 -C\n// Query instances:\n// nvidia-smi mig -lgi\n// Each instance appears as a separate GPU to CUDA',
+    tip:'Used in cloud platforms to safely share H100s between users. Each MIG slice has full error isolation — one user\'s faulty kernel can\'t crash another\'s.' },
+
+  { name:'Unified Memory', cat:'Glossary', type:'term',
+    desc:'A single address space accessible from both CPU and GPU. The CUDA driver automatically migrates pages on access. Simplifies code at the cost of potential page-fault overhead.',
+    code:'// cudaMallocManaged → unified memory\nfloat* data;\ncudaMallocManaged(&data, N*sizeof(float));\n// CPU can write:\ndata[0] = 1.0f;\n// GPU can read (migrates page on first access):\nkernel<<<g,b>>>(data, N);\ncudaDeviceSynchronize();\n// CPU reads back (no explicit copy needed):\nprintf("%f\\n", data[0]);',
+    tip:'On NVIDIA GPU+CPU systems with NVLink (e.g., IBM Power9 + V100), page migration is fast. On PCIe systems, first-touch page faults can cause significant overhead for large arrays.' },
+];
+
+const REF_CATS = ['All', 'Variables', 'Qualifiers', 'Memory', 'Synchronization', 'Functions', 'Patterns', 'Glossary'];
+let refActiveCat = 'All';
+
+function renderRef() {
+  // Build category tab buttons
+  $('refCatTabs').innerHTML = REF_CATS.map(c =>
+    `<button class="ref-cat-btn ${c === refActiveCat ? 'active' : ''}" onclick="setRefCat('${c}')">${c}
+      <span style="opacity:0.6;font-weight:400;margin-left:4px">(${c==='All'?REF_DATA.length:REF_DATA.filter(r=>r.cat===c).length})</span>
+    </button>`).join('');
+  filterRef();
+}
+
+function setRefCat(cat) {
+  refActiveCat = cat;
+  document.querySelectorAll('.ref-cat-btn').forEach(b =>
+    b.classList.toggle('active', b.textContent.trim().startsWith(cat)));
+  filterRef();
+}
+
+function filterRef() {
+  const q = ($('refSearch').value || '').toLowerCase().trim();
+  const items = REF_DATA.filter(r => {
+    const inCat = refActiveCat === 'All' || r.cat === refActiveCat;
+    if (!inCat) return false;
+    if (!q) return true;
+    return r.name.toLowerCase().includes(q) ||
+           r.desc.toLowerCase().includes(q) ||
+           r.cat.toLowerCase().includes(q) ||
+           (r.tip && r.tip.toLowerCase().includes(q)) ||
+           (r.code && r.code.toLowerCase().includes(q));
+  });
+  $('refCount').textContent = `${items.length} item${items.length !== 1 ? 's' : ''}`;
+  if (items.length === 0) {
+    $('refGrid').innerHTML = `<div class="ref-no-results">No results for "<strong>${q}</strong>".<br>Try a different search term or select All categories.</div>`;
+    return;
+  }
+  $('refGrid').innerHTML = items.map(r => `
+    <div class="ref-card">
+      <div class="ref-card-header">
+        <div class="ref-card-name">${highlight(r.name, q)}</div>
+        <span class="ref-card-type type-${r.type}">${r.cat}</span>
+      </div>
+      <div class="ref-card-desc">${highlight(r.desc, q)}</div>
+      ${r.code ? `<div class="ref-card-code">${escHtml(r.code)}</div>` : ''}
+      ${r.tip ? `<div class="ref-card-tip">💡 ${r.tip}</div>` : ''}
+    </div>`).join('');
+}
+
+function highlight(text, q) {
+  if (!q) return text;
+  const re = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')})`, 'gi');
+  return text.replace(re, '<mark style="background:rgba(0,212,255,0.25);color:var(--accent);border-radius:2px;padding:0 2px">$1</mark>');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+const _origSwitchTab = switchTab;
+switchTab = function(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  $('content-' + tab).classList.add('active');
+  $('tab-' + tab).classList.add('active');
+  if (tab === 'perf') drawRoofline();
+  if (tab === 'sm') { setTimeout(() => drawTimeline(0), 50); }
+  if (tab === 'cpugpu') { setTimeout(() => { renderCpuGpu(); }, 50); }
+  if (tab === 'tour') renderTour();
+  if (tab === 'quiz') initQuiz();
+  if (tab === 'ref')  renderRef();
+};
+
+// ======================================
+// INIT
+// ======================================
+renderAll();
+drawTimeline(0);
+</script>
+</body>
+</html>
